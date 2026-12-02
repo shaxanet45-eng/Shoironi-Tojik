@@ -35,7 +35,6 @@ select, .icon-btn {
   border-radius: 10px; padding: 8px 10px; font: inherit; cursor: pointer;
 }
 .icon-btn[aria-pressed="false"] { opacity: .45; }
-.icon-btn.listening { border-color: #e05a4f; box-shadow: 0 0 0 3px #e05a4f33; }
 
 /* Poet picker */
 .poets {
@@ -105,28 +104,28 @@ select, .icon-btn {
 .chip:hover { border-color: var(--accent); }
 
 .photo-bar { display: flex; align-items: center; gap: 12px; padding: 10px 12px 0; background: var(--card); }
-.photo-bar[hidden], .icon-btn[hidden], .call-bar[hidden], .call-bar button[hidden] { display: none; }
-#call { padding: 4px 8px; }
-.call-face { display: block; width: 36px; height: 36px; }
-#call.listening .voice { animation: think-in .8s ease infinite alternate; }
-.call-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; background: var(--card); border-top: 1px solid var(--line); }
-.call-bar div { flex: 1; min-width: 180px; }
-.call-bar b { display: block; color: var(--accent); }
-.call-bar small { color: var(--muted); font-size: 12px; }
-.call-bar[data-state="hearing"] b { animation: think-in .6s ease infinite alternate; }
-.call-bar button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; cursor: pointer; }
-.call-meter { display: block; height: 8px; max-width: 260px; margin: 6px 0; border-radius: 99px; background: var(--bg); overflow: hidden; }
-.call-meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .08s linear; }
-.call-bar .call-done { background: var(--accent); border-color: var(--accent); color: #1a140e; font-weight: 600; }
-.call-bar .call-end { background: #a5463e; border-color: #a5463e; color: #fff; }
+.photo-bar[hidden], .icon-btn[hidden] { display: none; }
 .photo-bar img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .photo-bar span { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
 .msg-photo { display: block; max-width: 100%; max-height: 220px; border-radius: 10px; margin-bottom: 8px; }
 .composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); background: var(--card); }
+.composer .field { flex: 1; min-width: 0; position: relative; display: flex; }
 .composer input {
   flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line);
-  border-radius: 12px; padding: 12px 14px; font: inherit;
+  border-radius: 12px; padding: 12px 52px 12px 14px; font: inherit;
 }
+/* Photo button inside the field, at its right end: outline only, no background */
+.photo-in {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; display: grid; place-items: center;
+  background: transparent; border: 0; border-radius: 10px; padding: 0;
+  color: var(--muted); opacity: .75; cursor: pointer; transition: opacity .15s, color .15s;
+}
+.photo-in svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.photo-in:hover, .photo-in:focus-visible { opacity: 1; color: var(--accent); outline: none; }
+.photo-in:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.photo-in:disabled { opacity: .3; cursor: default; }
+.photo-in[hidden] { display: none; }
 .composer input:focus { outline: none; border-color: var(--accent); }
 .send {
   background: var(--accent); color: #1a140e; border: 0; border-radius: 12px;
@@ -162,6 +161,6 @@ select, .icon-btn {
   .log { max-height: none; min-height: 45vh; }
   .msg { max-width: 92%; }
   .composer { flex-wrap: wrap; }
-  .composer input { flex: 1 0 100%; }
+  .composer .field { flex: 1 0 100%; }
   .send { flex: 1; min-height: 44px; padding: 0 12px; }
 }

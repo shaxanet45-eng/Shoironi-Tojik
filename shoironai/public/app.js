@@ -1,13 +1,11 @@
 import { POETS, getPoet } from "./poets.js";
 import { avatarSVG } from "./avatar.js";
-import { openMic, micSupported } from "./call.js";
 
 const $ = (s) => document.querySelector(s);
 const els = {
   poets: $("#poets"), portrait: $("#portrait"), name: $("#poet-name"), years: $("#poet-years"),
   title: $("#poet-title"), log: $("#log"), chips: $("#chips"),
-  form: $("#form"), input: $("#input"), send: $("#send"), lang: $("#lang"), voice: $("#voice"), mic: $("#mic"),
-  call: $("#call"), callBar: $("#call-bar"), callStatus: $("#call-status"), callNote: $("#call-note"), callSkip: $("#call-skip"), callEnd: $("#call-end"), callDone: $("#call-done"), callLevel: $("#call-level"),
+  form: $("#form"), input: $("#input"), send: $("#send"), lang: $("#lang"), voice: $("#voice"),
   photo: $("#photo"), photoFile: $("#photo-file"), photoBar: $("#photo-bar"), photoThumb: $("#photo-thumb"), photoNote: $("#photo-note"), photoRemove: $("#photo-remove"),
 };
 
@@ -42,50 +40,11 @@ const UI = {
   ru: { placeholder: "Напишите свой вопрос…", send: "Отправить", error: "Ошибка. Попробуйте ещё раз.", tooMany: "Слишком много вопросов. Подождите минуту." },
   en: { placeholder: "Type your question…", send: "Send", error: "Something went wrong. Try again.", tooMany: "Too many questions. Please wait a minute." },
 };
-// Microphone messages, shown in the question box
-const MIC = {
-  tg: {
-    listening: "Гап занед… (бо забони русӣ — браузер тоҷикиро намефаҳмад)",
-    "not-allowed": "Микрофон баста аст. Дар сатри суроғаи браузер ба микрофон иҷозат диҳед.",
-    "no-speech": "Овоз шунида нашуд. Боз 🎤-ро пахш кунед ва гап занед.",
-    network: "Барои микрофон интернет лозим аст.",
-    "audio-capture": "Микрофон ёфт нашуд. Онро пайваст кунед.",
-    "no-start": "Шинохтани овоз оғоз нашуд. Дар Windows: Танзимот → Махфият → Нутқ → «Шинохтани онлайни нутқ»-ро фаъол кунед.",
-    busy: "Аввал ҷавобро интизор шавед.",
-    other: "Микрофон кор накард. Саволро нависед.",
-  },
-  ru: {
-    listening: "Говорите…",
-    "not-allowed": "Микрофон заблокирован. Разрешите доступ к микрофону в адресной строке браузера.",
-    "no-speech": "Ничего не слышно. Нажмите 🎤 ещё раз и говорите.",
-    network: "Для микрофона нужен интернет.",
-    "audio-capture": "Микрофон не найден. Подключите его.",
-    "no-start": "Распознавание речи не запустилось. В Windows: Параметры → Конфиденциальность → Речь → включите «Распознавание голоса в сети».",
-    busy: "Сначала дождитесь ответа.",
-    other: "Микрофон не сработал. Напишите вопрос.",
-  },
-  en: {
-    listening: "Speak now…",
-    "not-allowed": "The microphone is blocked. Allow it in the browser's address bar.",
-    "no-speech": "Nothing heard. Press 🎤 again and speak.",
-    network: "The microphone needs an internet connection.",
-    "audio-capture": "No microphone found. Please connect one.",
-    "no-start": "Speech recognition didn't start. In Windows: Settings → Privacy → Speech → turn on \"Online speech recognition\".",
-    busy: "Please wait for the answer first.",
-    other: "The microphone didn't work. Please type your question.",
-  },
-};
 // Photo messages
 const PHOTO = {
   tg: { button: "Акс илова кунед", remove: "Аксро гиред", note: "Чеҳра, ҳуҷҷат ва маълумоти шахсиро нафиристед: акс ба хидмати AI меравад.", question: "Лутфан, ин аксро фаҳмонед.", bad: "Ин файлро кушода натавонистам. Акси JPG ё PNG интихоб кунед.", off: "Ин AI ҳоло аксро хонда наметавонад." },
   ru: { button: "Добавить снимок", remove: "Убрать снимок", note: "Не отправляйте лица, документы и личные данные: снимок уйдёт в сервис ИИ.", question: "Пожалуйста, объясните этот снимок.", bad: "Не удалось открыть файл. Выберите снимок JPG или PNG.", off: "Этот ИИ пока не умеет читать снимки." },
   en: { button: "Add a photo", remove: "Remove the photo", note: "Don't send faces, documents or personal data: the photo goes to the AI service.", question: "Please explain this photo.", bad: "Could not open this file. Choose a JPG or PNG photo.", off: "This AI cannot read photos yet." },
-};
-// Voice conversation messages
-const CALL = {
-  tg: { button: "Сӯҳбати овозӣ", starting: "Микрофон кушода мешавад…", listening: "🎙️ Гӯш мекунам, гап занед", hearing: "🎙️ Мешунавам…", thinking: "💭 Фикр мекунам…", speaking: "🔊 Ҷавоб медиҳам", done: "Тайёр", skip: "Буридани сухан", end: "Анҷом", note: "Овози шумо ба хидмати AI меравад. Маълумоти шахсӣ нагӯед.", unclear: "Нафаҳмидам, лутфан такрор кунед", error: "AI банд аст, боз гап занед", limit: "Як дақиқа сабр кунед", blocked: "Микрофон баста аст. Ба он иҷозат диҳед.", nomic: "Микрофон кушода нашуд." },
-  ru: { button: "Говорить голосом", starting: "Включаю микрофон…", listening: "🎙️ Слушаю, говорите", hearing: "🎙️ Слышу вас…", thinking: "💭 Думаю…", speaking: "🔊 Отвечаю", done: "Готово", skip: "Перебить", end: "Закончить", note: "Ваш голос уходит в сервис ИИ. Не называйте личные данные.", unclear: "Не разобрал, повторите, пожалуйста", error: "ИИ занят, скажите ещё раз", limit: "Подождите минуту", blocked: "Микрофон заблокирован. Разрешите доступ.", nomic: "Не удалось включить микрофон." },
-  en: { button: "Talk by voice", starting: "Turning on the microphone…", listening: "🎙️ Listening, go ahead", hearing: "🎙️ I hear you…", thinking: "💭 Thinking…", speaking: "🔊 Answering", done: "Done", skip: "Interrupt", end: "End", note: "Your voice goes to the AI service. Don't share personal details.", unclear: "I didn't catch that, please repeat", error: "The AI is busy, please say it again", limit: "Please wait a minute", blocked: "The microphone is blocked. Please allow it.", nomic: "Could not turn on the microphone." },
 };
 // Shown in the poet's bubble while he waits for the answer to start.
 const THINKING = {
@@ -127,8 +86,7 @@ els.voice.onclick = () => {
 els.voice.textContent = state.voiceOn ? "🔊" : "🔇";
 
 els.form.onsubmit = (e) => { e.preventDefault(); submit(els.input.value); };
-// Typed text also works during a voice conversation
-function submit(text) { if (call.active) call.typed(text); else ask(text); }
+function submit(text) { ask(text); }
 
 function applyUI() {
   const t = UI[state.lang];
@@ -140,19 +98,11 @@ function applyUI() {
   els.photoRemove.title = p.remove;
   els.photoRemove.setAttribute("aria-label", p.remove);
   els.photoNote.textContent = p.note;
-  const c = CALL[state.lang] || CALL.tg;
-  els.call.title = c.button;
-  els.call.setAttribute("aria-label", c.button);
-  els.callNote.textContent = c.note;
-  els.callDone.textContent = c.done;
-  els.callSkip.textContent = c.skip;
-  els.callEnd.textContent = c.end;
 }
 
 function selectPoet(id) {
   const poet = getPoet(id) || POETS[0];
   if (state.busy) return;
-  call.end();
   speech.stop();
   setPhoto(null);
   state.poet = poet;
@@ -238,7 +188,7 @@ async function ask(question) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       // The greeting is sent too, so the poet knows what he already said.
-      body: JSON.stringify({ poet: poet.id, lang: state.lang, voice: call.active, messages: [{ role: "assistant", content: poet.greeting }, ...withRecentPhoto(history)] }),
+      body: JSON.stringify({ poet: poet.id, lang: state.lang, messages: [{ role: "assistant", content: poet.greeting }, ...withRecentPhoto(history)] }),
     });
     if (res.status === 429) throw Object.assign(new Error("rate"), { busy: true });
     if (res.status === 501) throw Object.assign(new Error("photos off"), { photoOff: true });
@@ -384,7 +334,7 @@ addEventListener("paste", (e) => {
   takePhoto(item.getAsFile());
 });
 // Hide the button when the connected AI cannot read photos
-fetch("/api/status").then((r) => r.json()).then((s) => { els.photo.hidden = !s.photos; els.call.hidden = !s.call || !micSupported(); }).catch(() => {});
+fetch("/api/status").then((r) => r.json()).then((s) => { els.photo.hidden = !s.photos; }).catch(() => {});
 
 // ---------- Mouth animation ----------
 // The mouth moves while text streams in or the voice is speaking.
@@ -412,13 +362,13 @@ setInterval(() => mouth.tick(), 90);
 // voice, so Tajik is read with a Russian voice (same Cyrillic letters).
 
 const speech = {
-  muted: false, // after hanging up or interrupting, the rest of that answer stays silent
+  muted: false,
   lastText: 0,
   buf: "",
   queue: 0,
   get speaking() { return this.queue > 0; },
   feed(t) {
-    if (this.muted || !(state.voiceOn || call.active) || !("speechSynthesis" in window)) return;
+    if (this.muted || !state.voiceOn || !("speechSynthesis" in window)) return;
     this.lastText = Date.now();
     this.buf += t;
     let m;
@@ -433,7 +383,7 @@ const speech = {
   },
   say(text) {
     text = text.replace(/[*_#()«»"]/g, "").trim();
-    if (!text || this.muted || !(state.voiceOn || call.active)) return;
+    if (!text || this.muted || !state.voiceOn) return;
     const u = new SpeechSynthesisUtterance(text);
     const voice = pickVoice(state.lang);
     if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = state.lang === "en" ? "en-US" : "ru-RU";
@@ -461,174 +411,6 @@ function pickVoice(lang) {
   return null;
 }
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
-
-// ---------- Voice conversation ----------
-// Like a phone call: listen -> write down -> answer aloud -> listen again, until it is ended.
-// The poet's own voice would be heard by the microphone, so it listens only while he is silent.
-
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const call = {
-  active: false, mic: null, stopListening: null, finish: null, typedText: "", id: 0,
-  status(key) { els.callStatus.textContent = (CALL[state.lang] || CALL.tg)[key]; els.callBar.dataset.state = key; els.callSkip.hidden = !["thinking", "speaking"].includes(key); els.callDone.hidden = !["listening", "hearing"].includes(key); if (els.callDone.hidden) els.callLevel.style.width = "0"; },
-  typed(text) { if (this.stopListening && (text.trim() || state.photo)) { this.typedText = text.trim() || " "; this.stopListening.abort(); } },
-  async start() {
-    if (this.active || state.busy) return;
-    const id = ++this.id;
-    this.active = true;
-    speech.stop();
-    if (rec) rec.abort();
-    els.callBar.hidden = false;
-    els.call.classList.add("listening");
-    els.mic.disabled = true;
-    this.status("starting");
-    try {
-      const mic = await openMic();
-      if (id !== this.id) return mic.close(); // ended while the browser was asking for permission
-      this.mic = mic;
-    } catch (err) {
-      console.warn("Microphone:", err);
-      if (id !== this.id) return;
-      this.status(err.name === "NotAllowedError" ? "blocked" : "nomic");
-      await wait(5000);
-      if (id === this.id) this.end();
-      return;
-    }
-    let failures = 0;
-    while (id === this.id) {
-      const text = await this.hear(id);
-      if (id !== this.id) return;
-      if (text === null) return this.end();      // long silence: don't keep the microphone open
-      if (text.problem) {
-        this.status(text.problem);
-        if (++failures >= 4) { await wait(3000); if (id === this.id) this.end(); return; }
-        await wait(text.problem === "limit" ? 15000 : 1500);
-        continue;
-      }
-      this.status("thinking");
-      const talking = setInterval(() => { if (id === this.id && speech.speaking) this.status("speaking"); }, 200);
-      const r = await ask(text.said);
-      if (id === this.id && r.ok) await this.untilSilent(id);
-      clearInterval(talking);
-      if (id !== this.id) return;
-      if (r.ok) { failures = 0; continue; }
-      speech.stop();
-      this.status(r.limit ? "limit" : "error");
-      if (++failures >= 4) { await wait(3000); if (id === this.id) this.end(); return; }
-      await wait(r.limit ? 15000 : 1500);
-    }
-  },
-  // One phrase from the person: {said}, {problem} or null after a long silence
-  async hear(id) {
-    this.status("listening");
-    this.typedText = "";
-    this.stopListening = new AbortController();
-    this.finish = new AbortController();
-    const { wav } = await this.mic.listen({ signal: this.stopListening.signal, finish: this.finish.signal, onLevel: (v) => { els.callLevel.style.width = Math.round(v * 100) + "%"; }, onSpeech: () => this.status("hearing") });
-    this.stopListening = this.finish = null;
-    if (this.typedText) return { said: this.typedText };
-    if (!wav || id !== this.id) return null;
-    this.status("thinking");
-    try {
-      const r = await fetch("/api/transcribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wav, lang: state.lang }) });
-      if (r.status === 429) return { problem: "limit" };
-      if (!r.ok) return { problem: "error" };
-      const { text } = await r.json();
-      return text ? { said: text } : { problem: "unclear" };
-    } catch { return { problem: "error" }; }
-  },
-  // Browsers sometimes forget to report the end of speech, so the engine itself is asked too
-  async untilSilent(id) {
-    let silent = 0;
-    while (id === this.id && silent < 3) {
-      await wait(150);
-      silent = speechSynthesis.speaking || speechSynthesis.pending ? 0 : silent + 1;
-    }
-    speech.queue = 0;
-  },
-  skip() { speech.muted = true; speech.stop(); },
-  end() {
-    if (!this.active) return;
-    this.id++;
-    this.active = false;
-    this.stopListening?.abort();
-    this.stopListening = null;
-    this.mic?.close();
-    this.mic = null;
-    speech.muted = true;
-    speech.stop();
-    els.callBar.hidden = true;
-    els.call.classList.remove("listening");
-    els.mic.disabled = false;
-  },
-};
-els.call.onclick = () => (call.active ? call.end() : call.start());
-els.callDone.onclick = () => call.finish?.abort();
-els.callSkip.onclick = () => call.skip();
-els.callEnd.onclick = () => call.end();
-// Never keep listening in the background
-document.addEventListener("visibilitychange", () => { if (document.hidden) call.end(); });
-addEventListener("pagehide", () => call.end());
-
-// ---------- Ask by voice (Chrome/Edge) ----------
-
-// Speech is recognised by the browser (Chrome/Edge send it to their servers, so it needs
-// internet and the user's permission). Browsers can't recognise Tajik, so in Tajik mode
-// it listens in Russian; the poet still answers in Tajik.
-const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!Rec) els.mic.hidden = true;
-let rec = null;
-function micMessage(key) {
-  const t = MIC[state.lang] || MIC.tg;
-  els.input.value = "";
-  els.input.placeholder = t[key] || t.other;
-  setTimeout(() => { if (!rec) applyUI(); }, 6000); // back to the normal hint
-}
-els.mic.onclick = () => {
-  if (rec) { rec.stop(); return; } // second click stops listening
-  if (state.busy) { micMessage("busy"); return; }
-  speech.stop();
-  rec = new Rec();
-  // If the speech service never starts (Edge with online speech recognition off), say so
-  let started = false;
-  const watchdog = setTimeout(() => {
-    if (started || !rec) return;
-    try { rec.abort(); } catch {}
-    rec = null;
-    els.mic.classList.remove("listening");
-    micMessage("no-start");
-  }, 5000);
-  rec.onstart = () => { started = true; clearTimeout(watchdog); };
-  rec.lang = state.lang === "en" ? "en-US" : "ru-RU";
-  rec.interimResults = true;
-  rec.continuous = false;
-  let finalText = "", failed = false;
-  els.mic.classList.add("listening");
-  els.input.value = "";
-  els.input.placeholder = (MIC[state.lang] || MIC.tg).listening;
-  rec.onresult = (e) => {
-    let interim = "";
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
-      else interim += e.results[i][0].transcript;
-    }
-    els.input.value = (finalText + interim).trim(); // words appear while you speak
-  };
-  rec.onerror = (e) => {
-    failed = true;
-    clearTimeout(watchdog);
-    if (e.error !== "aborted") micMessage(e.error);
-  };
-  rec.onend = () => {
-    clearTimeout(watchdog);
-    if (!rec) return; // already handled by the watchdog
-    els.mic.classList.remove("listening");
-    rec = null;
-    const text = (finalText || els.input.value).trim();
-    if (text && !failed) { applyUI(); ask(text); }
-    else if (!failed) micMessage("no-speech");
-  };
-  try { rec.start(); } catch { rec = null; els.mic.classList.remove("listening"); micMessage("other"); }
-};
 
 // ---------- Small storage helpers (browser-only conveniences) ----------
 
