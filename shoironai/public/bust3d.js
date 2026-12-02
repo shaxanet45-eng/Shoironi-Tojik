@@ -153,8 +153,8 @@ export function createBust(container, poet) {
   scene.add(head);
   mesh(sculpt(sphere(1, 96, 72), (x, y, z) => shapeHead(x, y, z, F)), skin, head);
 
-  // Ears
-  for (const s of [-1, 1]) {
+  // Ears (hidden under a hijab)
+  for (const s of L.turbanStyle === "scarf" ? [] : [-1, 1]) {
     const [ex] = surface(s * 0.99, 0.02, F);
     const ear = mesh(sphere(0.1, 20, 16), skin, head, [ex - s * 0.01, -0.01, -0.03], [0.32, 1, 0.62], [0, s * 0.35, s * 0.05]);
     mesh(sphere(0.06, 16, 12), skinDark, ear, [s * 0.2, 0.02, 0.1], [0.5, 0.8, 0.6]);
@@ -349,15 +349,52 @@ export function createBust(container, poet) {
     });
     mesh(capGeo, mat("#ffffff", { map: toqiTexture(L.turban, owned), roughness: 0.75, side: THREE.DoubleSide }), head);
   } else if (L.turbanStyle === "scarf") {
-    // Headscarf (рӯймол) for women poets: covers the hair, ears and neck and frames the face,
-    // then falls in folds onto the shoulders.
-    const sm = mat(L.turban, { roughness: 0.85, side: THREE.DoubleSide, map: strands });
-    shell(L.turban, 0.1, (x, y, z) => {
-      const face = smooth(0.25, 0.6, z) * smooth(0.82, 0.5, Math.abs(x)) * smooth(0.46, 0.36, y);
-      return Math.max(0, 1 - face) * smooth(-1.0, -0.75, y);
-    }).material = sm;
-    mesh(new THREE.CylinderGeometry(0.4, 0.66, 0.75, 48, 1, true), sm, head, [0, -0.62, -0.06], [F.width, 1, 0.85]);
-    if (L.trim) mesh(new THREE.TorusGeometry(0.3 * F.width, 0.018, 8, 48, Math.PI), mat(L.trim, { roughness: 0.4, metalness: 0.3 }), head, [0, 0.08, 0.36], [1, 1.25, 1], [-0.25, 0, 0]);
+    // Hijab for women poets: soft cloth that covers all the hair, the ears, the neck and under
+    // the chin, leaves only an oval for the face (edged with a thin band), and falls over the
+    // shoulders in folds.
+    const sm = mat(L.turban, { roughness: 0.92, side: THREE.DoubleSide });
+    // Face oval on the unit sphere: from the hairline (above the brows) down to the chin
+    const OX = 0.76, OY0 = -0.21, OR = 0.71;
+    const oval = (x, y) => (x / OX) ** 2 + ((y - OY0) / OR) ** 2;
+    const hood = sculpt(sphere(1, 128, 96), (x, y, z) => {
+      // m: 1 where there is cloth, 0 inside the face opening
+      const m = Math.max(smooth(0.8, 1.0, oval(x, y)), smooth(0.3, 0.1, z));
+      const thick = 0.06 + 0.05 * smooth(0.1, 0.9, y) + 0.03 * smooth(0, -0.7, z); // fuller on top and at the back
+      const s = 0.94 + (1 + thick * m - 0.94) * smooth(0, 0.35, m);
+      let [px, py, pz] = shapeHead(x, y, z, F);
+      px *= s; py *= s; pz *= s;
+      // Below the head the cloth keeps going down over the neck instead of tucking in
+      const low = smooth(-0.55, -1, y) * m;
+      py -= 0.22 * low;
+      px *= 1 + 0.12 * low;
+      pz = pz * (1 + 0.1 * low) + 0.03 * low;
+      return [px, py, pz];
+    });
+    mesh(hood, sm, head);
+    // Thin band along the edge of the face opening, so the shape reads clearly
+    const edge = [];
+    for (let i = 0; i < 72; i++) {
+      const t = (i / 72) * Math.PI * 2;
+      const x = OX * 0.95 * Math.cos(t), y = OY0 + OR * 0.95 * Math.sin(t);
+      const [px, py, pz] = shapeHead(x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y)), F);
+      edge.push(new THREE.Vector3(px * 1.035, py * 1.035, pz * 1.035));
+    }
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge, true), 144, 0.011, 8, true),
+      mat(new THREE.Color(L.turban).multiplyScalar(0.72), { roughness: 0.8 }), head);
+    // Drape: a bell of cloth from under the chin over the neck onto the shoulders, with soft folds
+    const prof = [[0.001, -0.92], [0.68, -0.92], [0.76, -0.86], [0.72, -0.76], [0.56, -0.62], [0.41, -0.5], [0.31, -0.38], [0.26, -0.27], [0.001, -0.24]]
+      .map(([r, y]) => new THREE.Vector2(r, y));
+    const drape = new THREE.LatheGeometry(prof, 96);
+    const p = drape.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const a = Math.atan2(z, x), down = smooth(-0.5, -0.88, y);
+      const k = 1 + 0.03 * Math.sin(a * 11) * down;    // folds grow toward the hem
+      const zf = 0.6 + 0.14 * down;                     // stays behind the chin at the top
+      p.setXYZ(i, x * k * F.width, y, z * k * zf - 0.02);
+    }
+    drape.computeVertexNormals();
+    mesh(drape, sm, head);
   }
 
   // ---------- Animation ----------

@@ -307,6 +307,26 @@ export const MORE_POETS = [
   },
   // ---------- Batch: Abusaid, Bobo Tohir, Sanoi, Anvari ----------
   {
+    id: "mahsati", file: "mahsati.md", gender: "female",
+    name: "Маҳастии Ганҷавӣ", short: "Маҳастӣ", nameEn: "Mahsati Ganjavi",
+    years: "асри XII",
+    title: "Шоираи рубоисаро аз Ганҷа",
+    greeting: "Салом, эй ҷони ман! Маҳастӣ ҳастам аз Ганҷа — биё, як рубоии тоза бишнав.",
+    suggestions: ["Шумо кистед?", "Ҳикояи барф ва Султон Санҷарро гӯед", "Оё духтарон ҳам шоир шуда метавонанд?"],
+    demo: [
+      "Ман Маҳастӣ ҳастам, шоираи рубоӣ; мегӯянд, ки аз Ганҷа будам ва дар даргоҳи Султон Санҷар шеър мехондам. Дар бораи ҳаёти ман афсона бисёр аст, бинобар ин шеърамро бихон, на афсонаро.",
+      "Албатта, азизам — ман дар замоне, ки зани шоир кам буд, шеър гуфтам ва номам то имрӯз мондааст. Китоб бихон, қаламро тез кун ва аз ҳеҷ кас натарс!",
+    ],
+    look: {
+      face: { width: 0.95, long: 0.97, jaw: 0, chin: 0.35, cheek: 0.8, hollow: 0, brow: 0.95, nose: 0.97, noseW: 0.88, hook: 0 },
+      skin: "#ecc8a8", skinShade: "#cfa283", robe: "#9b2242", trim: "#e0b84f",
+      turban: "#e9d8c4", turbanStyle: "scarf",
+      beard: null, beardColor: "#000000",
+      brow: "#2b1d16", heavyBrows: false, eyes: "open", age: "young",
+    },
+    accent: "#c2185b",
+  },
+  {
     id: "abusaid", file: "abusaid.md",
     name: "Абӯсаиди Абулхайр", short: "Абӯсаид", nameEn: "Abu Sa'id Abu'l-Khayr",
     years: "967–1049",
@@ -386,7 +406,27 @@ export const MORE_POETS = [
     },
     accent: "#3b5bdb",
   },
-  // ---------- Batch: Daqiqi, Unsuri, Farrukhi, Asadi ----------
+  // ---------- Batch: Robiai Balkhi, Daqiqi, Unsuri, Farrukhi, Asadi ----------
+  {
+    id: "robia", file: "robia.md", gender: "female",
+    name: "Робиа бинти Каъби Қуздорӣ", short: "Робиаи Балхӣ", nameEn: "Rabi'a Balkhi",
+    years: "асри X",
+    title: "Нахустин зани шоири забони форсӣ",
+    greeting: "Салом бар ту, эй дӯсти азиз! Ман Робиа, духтари Каъб, аз Балхи зебо.",
+    suggestions: ["Шумо кистед?", "Машҳуртарин байти шумо кадом аст?", "Бо устод Рӯдакӣ ошно будед?"],
+    demo: [
+      "Ман Робиа, духтари Каъб, аз шаҳри Балх ҳастам ва дар замони Сомониён ба форсӣ ва арабӣ шеър мегуфтам. Мегӯянд, ки ман нахустин зани шоири забони форсии дарӣ ҳастам.",
+      "Шояд ин байт: «Ишқ дарёе, карона нопадид, кай тавон кардан шино, эй ҳушманд?» Яъне эҳсоси бузург чун баҳрест, ки соҳилаш намоён нест.",
+    ],
+    look: {
+      face: { width: 0.92, long: 0.97, jaw: 0.0, chin: 0.35, cheek: 1.35, hollow: 0.0, brow: 0.9, nose: 0.95, noseW: 0.85, hook: 0.0 },
+      skin: "#e9c6a3", skinShade: "#c99d78", robe: "#6e2f63", trim: "#e0b04a",
+      turban: "#d07a9a", turbanStyle: "scarf",
+      beard: null, beardColor: "#2a1c14",
+      brow: "#2a1c14", heavyBrows: false, eyes: "open", age: "young",
+    },
+    accent: "#c2477a",
+  },
   {
     id: "daqiqi", file: "daqiqi.md",
     name: "Абӯмансур Муҳаммад ибни Аҳмади Дақиқӣ", short: "Дақиқӣ", nameEn: "Abu Mansur Daqiqi",

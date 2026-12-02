@@ -1,6 +1,6 @@
 # Шоирони Тоҷик — Shoironi Tojik
 
-Talk with 38 great poets of Tajik literature (including Rudaki, Ferdowsi, Ibn Sino, Nosir Khusrav, Khayyam, Rumi, Sa'di, Hafiz, Kamoli Khujandi, Jami, Bedil, Sadriddin Ayni, Lohuti, Tursunzoda, Loiq Sherali) through AI. Each poet has an animated 3D portrait (built in code with Three.js, `public/bust3d.js`; 2D fallback in `public/avatar.js`). Each poet has an animated portrait, answers in his own voice and style, and speaks the answer aloud.
+Talk with 40 great poets of Tajik literature (including Rudaki, Ferdowsi, Ibn Sino, Nosir Khusrav, Khayyam, Rumi, Sa'di, Hafiz, Kamoli Khujandi, Jami, Bedil, Sadriddin Ayni, Lohuti, Tursunzoda, Loiq Sherali) through AI. Each poet has an animated 3D portrait (built in code with Three.js, `public/bust3d.js`; 2D fallback in `public/avatar.js`). Each poet has an animated portrait, answers in his own voice and style, and speaks the answer aloud.
 
 ## Run it
 1. Install Node.js 18+.
