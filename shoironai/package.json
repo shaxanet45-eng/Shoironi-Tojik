@@ -1,0 +1,15 @@
+{
+  "name": "shoironi-tojik",
+  "version": "1.0.0",
+  "description": "Talk with famous Tajik poets — AI web app",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "*"
+  }
+}

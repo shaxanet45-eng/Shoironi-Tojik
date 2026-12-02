@@ -1,0 +1,4 @@
+# Secret keys — never upload
+.env
+
+node_modules/

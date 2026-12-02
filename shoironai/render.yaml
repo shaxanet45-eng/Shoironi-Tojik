@@ -1,0 +1,18 @@
+# Render.com setup: free web service, no sign-up needed for visitors.
+# Your AI key is NOT stored here. Add it in the Render dashboard
+# (Environment tab), e.g. GEMINI_API_KEY or DEEPSEEK_API_KEY.
+services:
+  - type: web
+    name: shoironai
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=optional
+    startCommand: node server.js
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false

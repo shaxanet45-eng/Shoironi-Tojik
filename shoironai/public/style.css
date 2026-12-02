@@ -1,0 +1,167 @@
+:root {
+  --bg: #120f0c;
+  --bg2: #1c1712;
+  --card: #231d16;
+  --line: #3a2f22;
+  --text: #f1e8d8;
+  --muted: #b4a68f;
+  --gold: #d4af37;
+  --accent: #d4af37;
+  --user: #3b2f1f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: radial-gradient(1200px 600px at 20% -10%, #2a2015 0%, var(--bg) 60%) fixed, var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans", system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+h1, h2 { font-family: "Noto Serif", Georgia, serif; margin: 0; }
+
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 20px; border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { font-size: 28px; color: var(--gold); }
+.brand h1 { font-size: 22px; letter-spacing: .5px; color: var(--gold); }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.controls { display: flex; gap: 8px; }
+select, .icon-btn {
+  background: var(--card); color: var(--text); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 10px; font: inherit; cursor: pointer;
+}
+.icon-btn[aria-pressed="false"] { opacity: .45; }
+.icon-btn.listening { border-color: #e05a4f; box-shadow: 0 0 0 3px #e05a4f33; }
+
+/* Poet picker */
+.poets {
+  display: flex; gap: 10px; padding: 14px 20px; overflow-x: auto;
+  scrollbar-width: thin;
+}
+.poet-btn {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+  background: var(--card); border: 1px solid var(--line); color: var(--text);
+  border-radius: 14px; padding: 6px 14px 6px 6px; cursor: pointer; font: inherit;
+  transition: border-color .2s, transform .2s;
+}
+.poet-btn:hover { transform: translateY(-1px); }
+.poet-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.poet-btn .mini { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #2d241a; }
+.poet-btn .mini svg { width: 100%; height: 100%; }
+.poet-btn b { display: block; font-size: 14px; }
+.poet-btn small { color: var(--muted); font-size: 12px; }
+
+/* Main */
+.stage {
+  flex: 1; display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 20px;
+  padding: 6px 20px 20px; min-height: 0;
+}
+.portrait-card {
+  background: linear-gradient(180deg, var(--card), var(--bg2));
+  border: 1px solid var(--line); border-radius: 20px; padding: 20px;
+  text-align: center; align-self: start; position: sticky; top: 12px;
+}
+.portrait {
+  width: 100%; max-width: 280px; aspect-ratio: 200 / 230; margin: 0 auto 14px;
+  border-radius: 18px; overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%),
+    #1a140e;
+  border: 1px solid var(--line);
+  transition: box-shadow .4s;
+}
+.portrait.speaking { box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 35%, transparent); }
+.portrait svg, .portrait canvas { width: 100%; height: 100%; display: block; }
+.portrait-wrap { position: relative; max-width: 280px; margin: 0 auto; }
+#poet-name { font-size: 22px; color: var(--accent); }
+.years { margin: 4px 0; color: var(--muted); }
+.title { margin: 6px 0 10px; font-size: 14px; }
+.mode { display: inline-block; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; }
+
+.chat {
+  display: flex; flex-direction: column; min-height: 60vh;
+  background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+}
+.log { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 290px); }
+.msg { max-width: 82%; padding: 12px 15px; border-radius: 16px; line-height: 1.55; white-space: pre-wrap; word-wrap: break-word; }
+.msg.poet { background: var(--card); border: 1px solid var(--line); border-top-left-radius: 4px; align-self: flex-start; font-family: "Noto Serif", Georgia, serif; }
+.msg.poet .who { display: block; font-family: "Noto Sans", sans-serif; font-size: 12px; color: var(--accent); margin-bottom: 4px; font-weight: 600; }
+.msg.user { background: var(--user); align-self: flex-end; border-top-right-radius: 4px; }
+.msg.error { border-color: #a5463e; color: #f3b5ad; }
+.typing::after { content: "▍"; animation: caret 1s steps(1) infinite; color: var(--accent); }
+@keyframes caret { 50% { opacity: 0; } }
+.thinking { font-style: italic; color: var(--muted, #b8a98f); animation: think-in .5s ease; }
+@keyframes think-in { from { opacity: 0; } }
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 20px 10px; }
+.chip {
+  background: transparent; color: var(--text); border: 1px solid var(--line);
+  border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+
+.photo-bar { display: flex; align-items: center; gap: 12px; padding: 10px 12px 0; background: var(--card); }
+.photo-bar[hidden], .icon-btn[hidden], .call-bar[hidden], .call-bar button[hidden] { display: none; }
+#call { padding: 4px 8px; }
+.call-face { display: block; width: 36px; height: 36px; }
+#call.listening .voice { animation: think-in .8s ease infinite alternate; }
+.call-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; background: var(--card); border-top: 1px solid var(--line); }
+.call-bar div { flex: 1; min-width: 180px; }
+.call-bar b { display: block; color: var(--accent); }
+.call-bar small { color: var(--muted); font-size: 12px; }
+.call-bar[data-state="hearing"] b { animation: think-in .6s ease infinite alternate; }
+.call-bar button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.call-meter { display: block; height: 8px; max-width: 260px; margin: 6px 0; border-radius: 99px; background: var(--bg); overflow: hidden; }
+.call-meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .08s linear; }
+.call-bar .call-done { background: var(--accent); border-color: var(--accent); color: #1a140e; font-weight: 600; }
+.call-bar .call-end { background: #a5463e; border-color: #a5463e; color: #fff; }
+.photo-bar img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.photo-bar span { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+.msg-photo { display: block; max-width: 100%; max-height: 220px; border-radius: 10px; margin-bottom: 8px; }
+.composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); background: var(--card); }
+.composer input {
+  flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px 14px; font: inherit;
+}
+.composer input:focus { outline: none; border-color: var(--accent); }
+.send {
+  background: var(--accent); color: #1a140e; border: 0; border-radius: 12px;
+  padding: 0 18px; font: inherit; font-weight: 600; cursor: pointer;
+}
+.send:disabled { opacity: .5; cursor: wait; }
+
+/* Avatar animation */
+.av .body { animation: breathe 4.5s ease-in-out infinite; transform-origin: 100px 230px; }
+.av .head { animation: sway 8s ease-in-out infinite; transform-origin: 100px 150px; }
+.av .eye { animation: blink 5.5s infinite; transform-box: fill-box; transform-origin: center; }
+.portrait.speaking .av .head { animation: talk 1.6s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.015); } }
+@keyframes sway { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(-1.2deg); } 70% { transform: rotate(1deg) translateY(-0.5px); } }
+@keyframes talk { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-1.5deg) translateY(-1px); } 60% { transform: rotate(1.2deg); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+@media (prefers-reduced-motion: reduce) {
+  .av .body, .av .head, .av .eye { animation: none !important; }
+}
+
+/* Phone */
+@media (max-width: 760px) {
+  .top { padding: 12px 16px; }
+  .brand h1 { font-size: 18px; }
+  .sub { display: none; }
+  .poets { padding: 10px 16px; }
+  .stage { grid-template-columns: 1fr; padding: 4px 16px 16px; gap: 12px; }
+  .portrait-card { position: static; display: grid; grid-template-columns: 96px 1fr; gap: 4px 14px; text-align: left; padding: 12px; align-items: center; }
+  .portrait-wrap { grid-row: span 4; width: 96px; margin: 0; }
+  .portrait { width: 96px; margin: 0; }  #poet-name { font-size: 18px; }
+  .title { margin: 0; font-size: 13px; }
+  .mode { justify-self: start; }
+  .log { max-height: none; min-height: 45vh; }
+  .msg { max-width: 92%; }
+  .composer { flex-wrap: wrap; }
+  .composer input { flex: 1 0 100%; }
+  .send { flex: 1; min-height: 44px; padding: 0 12px; }
+}

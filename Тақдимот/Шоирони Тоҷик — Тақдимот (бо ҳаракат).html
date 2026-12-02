@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="tg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шоирони Тоҷик — Тақдимот</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;700&family=Noto+Sans:wght@400;600&display=swap">
+<style>
+html, body { margin: 0; height: 100%; background: #0b0806; overflow: hidden; }
+* { box-sizing: border-box; }
+h1, h2, h3, p { margin: 0; }
+hr { margin: 0; border: 0; }
+aside { display: none; }
+
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+section {
+  position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+  opacity: 0; visibility: hidden; transform: scale(.985);
+  transition: opacity .7s ease, transform .7s ease, visibility 0s linear .7s;
+}
+section.active { opacity: 1; visibility: visible; transform: none; transition: opacity .8s ease, transform 1.2s cubic-bezier(.2,.7,.2,1); z-index: 1; }
+
+/* Speaking poet: the mouth moves while the greeting types out */
+.talking ellipse[cx="100"][cy="123"] { transform-box: fill-box; transform-origin: center; animation: talk .22s ease-in-out infinite alternate; }
+@keyframes talk { from { transform: scaleY(1); } to { transform: scaleY(3.2); } }
+
+/* Keyboard typing: letters appear one by one with a blinking cursor */
+.ch { opacity: 0; }
+.ch.on { opacity: 1; }
+/* Soft reveal: letters float up out of a blur instead of popping */
+section[data-soft] .ch { display: inline-block; transition: opacity .5s ease, transform .6s cubic-bezier(.2,.7,.2,1), filter .5s ease; }
+section[data-soft] .ch.sp { display: inline; }
+section[data-soft] .ch:not(.on) { transform: translateY(.4em); filter: blur(6px); }
+.caret { display: inline-block; width: 0; position: relative; }
+.caret::after { content: ''; position: absolute; left: .04em; top: -.85em; width: .07em; height: 1em; background: #d4a64a; animation: caret .8s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+
+/* Gentle glow around the arch portraits */
+.glow { animation: glow 4s ease-in-out infinite; }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 rgba(212,166,74,0); } 50% { box-shadow: 0 0 60px rgba(212,166,74,.28); } }
+
+/* Poets on the last slide greet one after another */
+section.active .hop svg { animation: hop 3.5s ease-in-out infinite; animation-delay: var(--h); }
+@keyframes hop { 0%, 12%, 100% { transform: translateY(0); } 6% { transform: translateY(-14px); } }
+
+/* Elements rise in one after another when a slide opens */
+.anim { opacity: 0; transform: translateY(36px); }
+section.active .anim { animation: rise .8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d); }
+@keyframes rise { to { opacity: 1; transform: none; } }
+
+/* Each slide has its own entrance style */
+section[data-fx="left"].active .anim { animation-name: fromLeft; }
+@keyframes fromLeft { from { opacity: 0; transform: translateX(-80px); } to { opacity: 1; transform: none; } }
+section[data-fx="zoom"].active .anim { animation-name: zoomIn; }
+@keyframes zoomIn { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+section[data-fx="blur"].active .anim { animation-name: unblur; }
+@keyframes unblur { from { opacity: 0; filter: blur(14px); transform: translateY(20px); } to { opacity: 1; filter: none; transform: none; } }
+section[data-fx="flip"].active .anim { animation-name: flipIn; transform-origin: center top; }
+@keyframes flipIn { from { opacity: 0; transform: perspective(1200px) rotateX(-35deg); } to { opacity: 1; transform: none; } }
+
+/* Gold line draws itself */
+section[data-fx].active hr.anim { transform-origin: left center; animation-name: draw; filter: none; }
+@keyframes draw { from { opacity: 1; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
+
+/* Big numbers pop */
+section.active .pop { animation-name: pop; }
+@keyframes pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: none; } }
+
+/* Living portraits: breathing and blinking, like in the app */
+svg > g:last-of-type { transform-box: view-box; transform-origin: 100px 170px; animation: breathe 4.5s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(1.6px) rotate(-.6deg); } }
+svg ellipse[fill="#f6efe6"], svg circle[r="2.9"] { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+
+#bar { position: fixed; left: 0; bottom: 0; height: 4px; background: #d4a64a; transition: width .5s ease; z-index: 5; }
+#hint { position: fixed; right: 20px; bottom: 16px; font: 14px 'Noto Sans', sans-serif; color: #8a7a66; z-index: 5; transition: opacity 1s; }
+@media (prefers-reduced-motion: reduce) {
+  .anim, section.active .anim, section.active .hop svg, .glow { animation: none; opacity: 1; transform: none; }
+  svg * { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="stage">
+<section id="cover" data-transition="fade" style="background:#15100c;color:#f5ede0;font-family:'Noto Sans', sans-serif;padding:128px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:96px">
+<div style="flex:1;display:flex;flex-direction:column;gap:40px">
+<p style="font-size:28px;font-weight:600;letter-spacing:6px;text-transform:uppercase;color:#d4a64a">Барномаи веб бо зеҳни сунъӣ</p>
+<h1 style="font-family:'Noto Serif', serif;font-size:160px;font-weight:700;line-height:1.02;color:#f5ede0">Шоирони Тоҷик</h1>
+<hr style="width:200px;border-top:6px solid #d4a64a">
+<p style="font-size:40px;line-height:1.45;color:#d9cdb8">Бо Рӯдакӣ, Фирдавсӣ, Хайём, Ҷомӣ ва Турсунзода сӯҳбат кунед — ҳар яке бо овоз ва услуби худ.</p>
+</div>
+<div style="width:520px;height:680px;display:flex;flex-direction:column;justify-content:end;align-items:center;background:#241a14;border:3px solid #d4a64a;border-radius:260px 260px 32px 32px;overflow:hidden">
+<svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Портрети Рӯдакӣ" style="width:440px;height:506px"> <defs> <radialGradient id="rudaki-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#d9a77f"/><stop offset="100%" stop-color="#b98560"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 176, 58 154, 100 154 C 142 154, 178 176, 182 230 Z" fill="#e8dcc0"/> <path d="M80 156 Q100 210 120 156" stroke="#c9a24a" stroke-width="5" fill="none"/> <path d="M40 200 Q60 190 70 230" stroke="#00000022" stroke-width="2" fill="none"/><path d="M160 200 Q140 190 130 230" stroke="#00000022" stroke-width="2" fill="none"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#b98560"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#b98560"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#b98560"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#rudaki-face)"/> <g stroke="#b98560" stroke-width="1" fill="none" opacity=".7"> <path d="M78 98 Q86 101 93 98"/><path d="M107 98 Q114 101 122 98"/> <path d="M84 70 Q100 66 116 70"/><path d="M87 75 Q100 72 113 75"/> </g> <path d="M77 83 Q86 78 94 82" stroke="#e0dbd2" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#e0dbd2" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M79 91 Q86 95 93 91" stroke="#4a2e20" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M107 91 Q114 95 121 91" stroke="#4a2e20" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#b98560" stroke-width="2" fill="none" stroke-linecap="round"/> <ellipse cx="82" cy="108" rx="7" ry="4" fill="#c0604a" opacity=".12"/><ellipse cx="118" cy="108" rx="7" ry="4" fill="#c0604a" opacity=".12"/> <path d="M63 98 Q64 140 80 165 Q100 196 120 165 Q136 140 137 98 Q133 124 119 130 Q109 126 100 128 Q91 126 81 130 Q67 124 63 98Z" fill="#eeeae2"/> <g stroke="#00000018" stroke-width="1" fill="none"><path d="M90 140 Q92 155 96 165"/><path d="M110 140 Q108 155 104 165"/><path d="M100 135 L100 170"/></g> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M83 121 Q91 113 100 117 Q109 113 117 121 Q109 122 100 119.5 Q91 122 83 121Z" fill="#eeeae2"/> <ellipse cx="100" cy="56" rx="44" ry="25" fill="#f4efe4"/> <g stroke="#00000022" stroke-width="1.6" fill="none"><path d="M58 60 Q100 40 142 58"/><path d="M60 68 Q100 50 140 66"/><path d="M66 46 Q100 64 136 48"/></g> </g> </svg>
+</div>
+</section>
+
+<section id="idea" data-transition="fade" style="background:#f5ede0;color:#2a2018;font-family:'Noto Sans', sans-serif;padding:128px;display:flex;flex-direction:column;justify-content:space-between;gap:48px">
+<div style="display:flex;flex-direction:column;gap:24px">
+<p style="font-size:26px;font-weight:600;letter-spacing:6px;text-transform:uppercase;color:#8a5a14">Ғоя</p>
+<h2 style="font-family:'Noto Serif', serif;font-size:96px;font-weight:700;line-height:1.1;color:#2a2018">Мероси ҳазорсола — дар як сӯҳбати зинда</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;border-top:6px solid #d4a64a;padding:36px 0 0 0">
+<h3 style="font-family:'Noto Serif', serif;font-size:40px;font-weight:700;color:#8a5a14">Барои кӣ</h3>
+<p style="font-size:30px;line-height:1.5;color:#5c4e40">Пеш аз ҳама барои хонандагони мактабҳои Тоҷикистон.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;border-top:6px solid #d4a64a;padding:36px 0 0 0">
+<h3 style="font-family:'Noto Serif', serif;font-size:40px;font-weight:700;color:#8a5a14">Чӣ</h3>
+<p style="font-size:30px;line-height:1.5;color:#5c4e40">Аз худи шоир дар бораи ҳаёт, асарҳо ва замонаш савол диҳед.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;border-top:6px solid #d4a64a;padding:36px 0 0 0">
+<h3 style="font-family:'Noto Serif', serif;font-size:40px;font-weight:700;color:#8a5a14">Чӣ тавр</h3>
+<p style="font-size:30px;line-height:1.5;color:#5c4e40">Зеҳни сунъӣ дар асоси профили таҳқиқотии ҳар шоир ҷавоб медиҳад.</p>
+</div>
+</div>
+</section>
+
+<section id="numbers" data-transition="fade" style="background:#d4a64a;color:#15100c;font-family:'Noto Sans', sans-serif;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:72px">
+<h2 style="font-family:'Noto Serif', serif;font-size:80px;font-weight:700;line-height:1.1;color:#15100c">Барнома дар се рақам</h2>
+<div style="display:flex;flex-direction:row;gap:64px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;border-top:3px solid #15100c;padding:40px 0 0 0">
+<p style="font-family:'Noto Serif', serif;font-size:200px;font-weight:700;line-height:1;color:#15100c">5</p>
+<p style="font-size:40px;font-weight:600;color:#15100c">шоири бузург</p>
+<p style="font-size:30px;line-height:1.4;color:#3d2c14">Аз асри IX то асри XX</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;border-top:3px solid #15100c;padding:40px 0 0 0">
+<p style="font-family:'Noto Serif', serif;font-size:200px;font-weight:700;line-height:1;color:#15100c">3</p>
+<p style="font-size:40px;font-weight:600;color:#15100c">забон</p>
+<p style="font-size:30px;line-height:1.4;color:#3d2c14">Тоҷикӣ, русӣ ва англисӣ</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;border-top:3px solid #15100c;padding:40px 0 0 0">
+<p style="font-family:'Noto Serif', serif;font-size:200px;font-weight:700;line-height:1;color:#15100c">4</p>
+<p style="font-size:40px;font-weight:600;color:#15100c">ҳолати кор</p>
+<p style="font-size:30px;line-height:1.4;color:#3d2c14">DeepSeek, Gemini, Claude ё демо</p>
+</div>
+</div>
+</section>
+
+<section id="poets" data-transition="fade" style="background:#15100c;color:#f5ede0;font-family:'Noto Sans', sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;justify-content:space-between;gap:48px">
+<div style="display:flex;flex-direction:column;gap:24px">
+<p style="font-size:26px;font-weight:600;letter-spacing:6px;text-transform:uppercase;color:#d4a64a">Шоирон</p>
+<h2 style="font-family:'Noto Serif', serif;font-size:80px;font-weight:700;line-height:1.12;color:#f5ede0">Панҷ ҳамсӯҳбат, ҳазор сол таърих</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:32px">
+<svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Портрети Рӯдакӣ" style="width:200px;height:230px"> <defs> <radialGradient id="rudaki-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#d9a77f"/><stop offset="100%" stop-color="#b98560"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 176, 58 154, 100 154 C 142 154, 178 176, 182 230 Z" fill="#e8dcc0"/> <path d="M80 156 Q100 210 120 156" stroke="#c9a24a" stroke-width="5" fill="none"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#b98560"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#b98560"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#b98560"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#rudaki-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#e0dbd2" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#e0dbd2" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M79 91 Q86 95 93 91" stroke="#4a2e20" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M107 91 Q114 95 121 91" stroke="#4a2e20" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#b98560" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M63 98 Q64 140 80 165 Q100 196 120 165 Q136 140 137 98 Q133 124 119 130 Q109 126 100 128 Q91 126 81 130 Q67 124 63 98Z" fill="#eeeae2"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M83 121 Q91 113 100 117 Q109 113 117 121 Q109 122 100 119.5 Q91 122 83 121Z" fill="#eeeae2"/> <ellipse cx="100" cy="56" rx="44" ry="25" fill="#f4efe4"/> <g stroke="#00000022" stroke-width="1.6" fill="none"><path d="M58 60 Q100 40 142 58"/><path d="M60 68 Q100 50 140 66"/><path d="M66 46 Q100 64 136 48"/></g> </g> </svg>
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Рӯдакӣ</h3>
+<p style="font-size:26px;font-weight:600;color:#f5ede0">858–941</p>
+<p style="font-size:26px;line-height:1.4;color:#c9bba6">Одамушшуаро — падари шеъри форсу тоҷик</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:32px">
+<svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Портрети Фирдавсӣ" style="width:200px;height:230px"> <defs> <radialGradient id="ferdowsi-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#cf9b74"/><stop offset="100%" stop-color="#a87652"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 176, 58 154, 100 154 C 142 154, 178 176, 182 230 Z" fill="#1f3a5f"/> <path d="M80 156 Q100 210 120 156" stroke="#d4af37" stroke-width="5" fill="none"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#a87652"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#a87652"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#a87652"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#ferdowsi-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#d8d4cc" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#d8d4cc" stroke-width="3.2" fill="none" stroke-linecap="round"/> <ellipse cx="86" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="86.5" cy="91" r="2.9" fill="#2b1a10"/> <ellipse cx="114" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="113.5" cy="91" r="2.9" fill="#2b1a10"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#a87652" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M62 96 Q62 136 78 155 Q100 176 122 155 Q138 136 138 96 Q134 123 119 130 Q109 126 100 128 Q91 126 81 130 Q66 123 62 96Z" fill="#e9e6e0"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M83 121 Q91 113 100 117 Q109 113 117 121 Q109 122 100 119.5 Q91 122 83 121Z" fill="#e9e6e0"/> <ellipse cx="100" cy="52" rx="52" ry="31" fill="#f2ede2"/> <g stroke="#00000022" stroke-width="1.8" fill="none"><path d="M51 58 Q100 32 149 56"/><path d="M53 68 Q100 44 147 66"/><path d="M60 40 Q100 66 142 42"/></g> </g> </svg>
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Фирдавсӣ</h3>
+<p style="font-size:26px;font-weight:600;color:#f5ede0">940–1020</p>
+<p style="font-size:26px;line-height:1.4;color:#c9bba6">Офарандаи «Шоҳнома»</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:32px">
+<svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Портрети Хайём" style="width:200px;height:230px"> <defs> <radialGradient id="khayyam-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#d3a07a"/><stop offset="100%" stop-color="#ad7b57"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 176, 58 154, 100 154 C 142 154, 178 176, 182 230 Z" fill="#6b2737"/> <path d="M80 156 Q100 210 120 156" stroke="#b8894a" stroke-width="5" fill="none"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#ad7b57"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#ad7b57"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#ad7b57"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#khayyam-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#5d5650" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#5d5650" stroke-width="3.2" fill="none" stroke-linecap="round"/> <ellipse cx="86" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="86.5" cy="91" r="2.9" fill="#2b1a10"/> <ellipse cx="114" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="113.5" cy="91" r="2.9" fill="#2b1a10"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#ad7b57" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M66 104 Q68 132 82 145 Q100 158 118 145 Q132 132 134 104 Q130 124 118 130 Q109 127 100 129 Q91 127 82 130 Q70 124 66 104Z" fill="#8f8a86"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M83 121 Q91 113 100 117 Q109 113 117 121 Q109 122 100 119.5 Q91 122 83 121Z" fill="#8f8a86"/> <ellipse cx="100" cy="56" rx="44" ry="25" fill="#e9e2d2"/> <g stroke="#00000022" stroke-width="1.6" fill="none"><path d="M58 60 Q100 40 142 58"/><path d="M60 68 Q100 50 140 66"/><path d="M66 46 Q100 64 136 48"/></g> </g> </svg>
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Хайём</h3>
+<p style="font-size:26px;font-weight:600;color:#f5ede0">1048–1131</p>
+<p style="font-size:26px;line-height:1.4;color:#c9bba6">Шоир, риёзидон ва ситорашинос</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:32px">
+<svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Портрети Ҷомӣ" style="width:200px;height:230px"> <defs> <radialGradient id="jami-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#d6a37c"/><stop offset="100%" stop-color="#b0805c"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 176, 58 154, 100 154 C 142 154, 178 176, 182 230 Z" fill="#3f6b4a"/> <path d="M80 156 Q100 210 120 156" stroke="#d8c07a" stroke-width="5" fill="none"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#b0805c"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#b0805c"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#b0805c"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#jami-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#e3dfd7" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#e3dfd7" stroke-width="3.2" fill="none" stroke-linecap="round"/> <ellipse cx="86" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="86.5" cy="91" r="2.9" fill="#2b1a10"/> <ellipse cx="114" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="113.5" cy="91" r="2.9" fill="#2b1a10"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#b0805c" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M63 98 Q64 140 80 165 Q100 196 120 165 Q136 140 137 98 Q133 124 119 130 Q109 126 100 128 Q91 126 81 130 Q67 124 63 98Z" fill="#f0ede6"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M83 121 Q91 113 100 117 Q109 113 117 121 Q109 122 100 119.5 Q91 122 83 121Z" fill="#f0ede6"/> <path d="M78 58 Q76 18 100 12 Q124 18 122 58Z" fill="#2f5a3b"/> <ellipse cx="100" cy="62" rx="43" ry="18" fill="#f3efe6"/> <g stroke="#00000022" stroke-width="1.5" fill="none"><path d="M59 64 Q100 50 141 64"/><path d="M62 70 Q100 56 138 70"/></g> </g> </svg>
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Ҷомӣ</h3>
+<p style="font-size:26px;font-weight:600;color:#f5ede0">1414–1492</p>
+<p style="font-size:26px;line-height:1.4;color:#c9bba6">Хотимаи шуарои классикӣ</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:32px">
+<svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Портрети Турсунзода" style="width:200px;height:230px"> <defs> <radialGradient id="tursunzoda-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#d1a07c"/><stop offset="100%" stop-color="#ab7c5a"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 178, 58 158, 100 158 C 142 158, 178 178, 182 230 Z" fill="#2b2f38"/> <path d="M84 158 L100 196 L116 158Z" fill="#f2f2f2"/> <path d="M96 164 L104 164 L106 196 L100 206 L94 196Z" fill="#7a1f2b"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#ab7c5a"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#ab7c5a"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#ab7c5a"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#tursunzoda-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#2a2522" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#2a2522" stroke-width="3.2" fill="none" stroke-linecap="round"/> <ellipse cx="86" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="86.5" cy="91" r="2.9" fill="#2b1a10"/> <ellipse cx="114" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="113.5" cy="91" r="2.9" fill="#2b1a10"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#ab7c5a" stroke-width="2" fill="none" stroke-linecap="round"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M63 92 Q58 48 100 44 Q142 48 137 92 Q134 66 118 60 Q100 56 82 60 Q66 66 63 92Z" fill="#2a2522"/> </g> </svg>
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Турсунзода</h3>
+<p style="font-size:26px;font-weight:600;color:#f5ede0">1911–1977</p>
+<p style="font-size:26px;line-height:1.4;color:#c9bba6">Шоири халқии Тоҷикистон</p>
+</div>
+</div>
+<aside>Панҷ шоир аз асри IX то асри XX — зиёда аз ҳазор сол таърихи адабиёти тоҷик.</aside>
+</section>
+
+<section id="chat" data-transition="fade" style="background:#15100c;color:#f5ede0;font-family:'Noto Sans', sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;justify-content:space-between;gap:48px">
+<div style="display:flex;flex-direction:column;gap:24px">
+<p style="font-size:26px;font-weight:600;letter-spacing:6px;text-transform:uppercase;color:#d4a64a">Сӯҳбат</p>
+<h2 style="font-family:'Noto Serif', serif;font-size:80px;font-weight:700;line-height:1.12;color:#f5ede0">Шоир худаш салом медиҳад</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:64px;align-items:center">
+<div style="width:380px;height:460px;display:flex;flex-direction:column;justify-content:end;align-items:center;background:#241a14;border:3px solid #d4a64a;border-radius:190px 190px 24px 24px;overflow:hidden">
+<svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Портрети Фирдавсӣ" style="width:340px;height:391px"> <defs> <radialGradient id="ferdowsi-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#cf9b74"/><stop offset="100%" stop-color="#a87652"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 176, 58 154, 100 154 C 142 154, 178 176, 182 230 Z" fill="#1f3a5f"/> <path d="M80 156 Q100 210 120 156" stroke="#d4af37" stroke-width="5" fill="none"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#a87652"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#a87652"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#a87652"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#ferdowsi-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#d8d4cc" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#d8d4cc" stroke-width="3.2" fill="none" stroke-linecap="round"/> <ellipse cx="86" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="86.5" cy="91" r="2.9" fill="#2b1a10"/> <ellipse cx="114" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="113.5" cy="91" r="2.9" fill="#2b1a10"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#a87652" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M62 96 Q62 136 78 155 Q100 176 122 155 Q138 136 138 96 Q134 123 119 130 Q109 126 100 128 Q91 126 81 130 Q66 123 62 96Z" fill="#e9e6e0"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M83 121 Q91 113 100 117 Q109 113 117 121 Q109 122 100 119.5 Q91 122 83 121Z" fill="#e9e6e0"/> <ellipse cx="100" cy="52" rx="52" ry="31" fill="#f2ede2"/> <g stroke="#00000022" stroke-width="1.8" fill="none"><path d="M51 58 Q100 32 149 56"/><path d="M53 68 Q100 44 147 66"/><path d="M60 40 Q100 66 142 42"/></g> </g> </svg>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:16px;background:#241a14;border-left:6px solid #d4a64a;border-radius:24px;padding:40px 48px">
+<p style="font-size:28px;font-weight:600;color:#d4a64a">Фирдавсӣ</p>
+<p style="font-family:'Noto Serif', serif;font-size:40px;line-height:1.45;color:#f5ede0">Дуруд бар ту, эй ҷавон! Ман Фирдавсӣ ҳастам, ки сӣ сол ранҷ бурдам, то «Шоҳнома»-ро эҷод кунам. Аз Рустам ва паҳлавонон бипурс!</p>
+</div>
+<p style="font-size:28px;color:#c9bba6">Саволҳои пешниҳодшуда:</p>
+<div style="display:flex;flex-direction:row;flex-wrap:wrap;gap:16px">
+<p style="font-size:28px;color:#f5ede0;border:2px solid #4a3a2a;border-radius:40px;padding:14px 28px">Қиссаи Рустам ва Суҳробро гӯед</p>
+<p style="font-size:28px;color:#f5ede0;border:2px solid #4a3a2a;border-radius:40px;padding:14px 28px">«Шоҳнома»-ро чанд сол навиштед?</p>
+<p style="font-size:28px;color:#f5ede0;border:2px solid #4a3a2a;border-radius:40px;padding:14px 28px">Султон Маҳмуд бо шумо чӣ кард?</p>
+</div>
+</div>
+</div>
+<aside>Ҳар шоир бо салом ва услуби худ сӯҳбатро оғоз мекунад. Саволҳои тайёр ба хонанда кӯмак мекунанд, ки зуд сар кунад. Портрет зинда аст: нафас мекашад, мижа мезанад ва ҳангоми сухан даҳон мекушояд.</aside>
+</section>
+
+<section id="features" data-transition="fade" style="background:#f5ede0;color:#2a2018;font-family:'Noto Sans', sans-serif;padding:128px;display:flex;flex-direction:column;gap:56px">
+<div style="display:flex;flex-direction:column;gap:24px">
+<p style="font-size:26px;font-weight:600;letter-spacing:6px;text-transform:uppercase;color:#8a5a14">Имкониятҳо</p>
+<h2 style="font-family:'Noto Serif', serif;font-size:80px;font-weight:700;line-height:1.1;color:#2a2018">Шоир мебинад, мегӯяд ва мешунавонад</h2>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:32px">
+<div style="display:flex;flex-direction:column;gap:12px;background:#fbf6ec;border:2px solid #e6d8c0;border-radius:24px;padding:40px 44px">
+<h3 style="font-family:'Noto Serif', serif;font-size:40px;font-weight:700;color:#8a5a14">Симои зинда</h3>
+<p style="font-size:30px;line-height:1.45;color:#5c4e40">Портрети SVG нафас мекашад, мижа мезанад ва ҳангоми сухан даҳон мекушояд.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#fbf6ec;border:2px solid #e6d8c0;border-radius:24px;padding:40px 44px">
+<h3 style="font-family:'Noto Serif', serif;font-size:40px;font-weight:700;color:#8a5a14">Услуби худи шоир</h3>
+<p style="font-size:30px;line-height:1.45;color:#5c4e40">Ҷавоб бо шахсият, тасвирҳо ва тарзи сухани шоир, кӯтоҳ ва гуфтугӯӣ.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#fbf6ec;border:2px solid #e6d8c0;border-radius:24px;padding:40px 44px">
+<h3 style="font-family:'Noto Serif', serif;font-size:40px;font-weight:700;color:#8a5a14">Хониши овозӣ</h3>
+<p style="font-size:30px;line-height:1.45;color:#5c4e40">Ҷавоб бо овози дарунсохти браузер баланд хонда мешавад.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#fbf6ec;border:2px solid #e6d8c0;border-radius:24px;padding:40px 44px">
+<h3 style="font-family:'Noto Serif', serif;font-size:40px;font-weight:700;color:#8a5a14">Ҷавоби ҷорӣ</h3>
+<p style="font-size:30px;line-height:1.45;color:#5c4e40">Матн калима ба калима пайдо мешавад, мисли сӯҳбати воқеӣ.</p>
+</div>
+</div>
+</section>
+
+<section id="rules" data-transition="fade" style="background:#15100c;color:#f5ede0;font-family:'Noto Sans', sans-serif;padding:128px;display:flex;flex-direction:column;gap:56px">
+<div style="display:flex;flex-direction:column;gap:24px">
+<p style="font-size:26px;font-weight:600;letter-spacing:6px;text-transform:uppercase;color:#d4a64a">Қоидаҳои шоир</p>
+<h2 style="font-family:'Noto Serif', serif;font-size:80px;font-weight:700;line-height:1.1;color:#f5ede0">Дар нақши худ, вале ростгӯ</h2>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px">
+<div style="display:flex;flex-direction:column;gap:12px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:36px 40px">
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Танҳо далелҳо</h3>
+<p style="font-size:28px;line-height:1.45;color:#c9bba6">Сана, ном ва воқеаҳоро аз худ намесозад; агар надонад, мегӯяд.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:36px 40px">
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Шеъри воқеӣ</h3>
+<p style="font-size:28px;line-height:1.45;color:#c9bba6">Шеъри навро ошкоро ҳамчун байти нав эълон мекунад.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:36px 40px">
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Ривоят — ривоят</h3>
+<p style="font-size:28px;line-height:1.45;color:#c9bba6">Афсонаро бо «мегӯянд, ки…» нақл мекунад, на ҳамчун далел.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:36px 40px">
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Замони худ</h3>
+<p style="font-size:28px;line-height:1.45;color:#c9bba6">Ҷаҳонро то вафоташ медонад; ба телефон ва AI бо кунҷковӣ менигарад.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:36px 40px">
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Барои наврасон</h3>
+<p style="font-size:28px;line-height:1.45;color:#c9bba6">Ҳамаи ҷавобҳо ба синну соли хонандагон мувофиқанд.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#241a14;border:2px solid #3a2c20;border-radius:24px;padding:36px 40px">
+<h3 style="font-family:'Noto Serif', serif;font-size:36px;font-weight:700;color:#d4a64a">Ростқавлӣ</h3>
+<p style="font-size:28px;line-height:1.45;color:#c9bba6">Агар пурсанд, мегӯяд, ки симои AI-и шоир аст.</p>
+</div>
+</div>
+</section>
+
+<section id="thanks" data-transition="fade" style="background:#d4a64a;color:#15100c;font-family:'Noto Sans', sans-serif;padding:128px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:40px">
+<h1 style="font-family:'Noto Serif', serif;font-size:150px;font-weight:700;line-height:1.05;color:#15100c;text-align:center">Ташаккур барои диққат!</h1>
+<p style="font-size:44px;line-height:1.4;color:#3d2c14;text-align:center">Шоирон интизори саволҳои шумо ҳастанд.</p>
+<div style="display:flex;flex-direction:row;gap:28px">
+<div style="width:180px;height:220px;display:flex;flex-direction:column;justify-content:end;align-items:center;background:#15100c;border-radius:90px 90px 20px 20px;overflow:hidden"><svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Рӯдакӣ" style="width:170px;height:196px"> <defs> <radialGradient id="rudaki-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#d9a77f"/><stop offset="100%" stop-color="#b98560"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 176, 58 154, 100 154 C 142 154, 178 176, 182 230 Z" fill="#e8dcc0"/> <path d="M80 156 Q100 210 120 156" stroke="#c9a24a" stroke-width="5" fill="none"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#b98560"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#b98560"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#b98560"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#rudaki-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#e0dbd2" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#e0dbd2" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M79 91 Q86 95 93 91" stroke="#4a2e20" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M107 91 Q114 95 121 91" stroke="#4a2e20" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#b98560" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M63 98 Q64 140 80 165 Q100 196 120 165 Q136 140 137 98 Q133 124 119 130 Q109 126 100 128 Q91 126 81 130 Q67 124 63 98Z" fill="#eeeae2"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M83 121 Q91 113 100 117 Q109 113 117 121 Q109 122 100 119.5 Q91 122 83 121Z" fill="#eeeae2"/> <ellipse cx="100" cy="56" rx="44" ry="25" fill="#f4efe4"/> <g stroke="#00000022" stroke-width="1.6" fill="none"><path d="M58 60 Q100 40 142 58"/><path d="M60 68 Q100 50 140 66"/><path d="M66 46 Q100 64 136 48"/></g> </g> </svg></div>
+<div style="width:180px;height:220px;display:flex;flex-direction:column;justify-content:end;align-items:center;background:#15100c;border-radius:90px 90px 20px 20px;overflow:hidden"><svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Фирдавсӣ" style="width:170px;height:196px"> <defs> <radialGradient id="ferdowsi-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#cf9b74"/><stop offset="100%" stop-color="#a87652"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 176, 58 154, 100 154 C 142 154, 178 176, 182 230 Z" fill="#1f3a5f"/> <path d="M80 156 Q100 210 120 156" stroke="#d4af37" stroke-width="5" fill="none"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#a87652"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#a87652"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#a87652"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#ferdowsi-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#d8d4cc" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#d8d4cc" stroke-width="3.2" fill="none" stroke-linecap="round"/> <ellipse cx="86" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="86.5" cy="91" r="2.9" fill="#2b1a10"/> <ellipse cx="114" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="113.5" cy="91" r="2.9" fill="#2b1a10"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#a87652" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M62 96 Q62 136 78 155 Q100 176 122 155 Q138 136 138 96 Q134 123 119 130 Q109 126 100 128 Q91 126 81 130 Q66 123 62 96Z" fill="#e9e6e0"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M83 121 Q91 113 100 117 Q109 113 117 121 Q109 122 100 119.5 Q91 122 83 121Z" fill="#e9e6e0"/> <ellipse cx="100" cy="52" rx="52" ry="31" fill="#f2ede2"/> <g stroke="#00000022" stroke-width="1.8" fill="none"><path d="M51 58 Q100 32 149 56"/><path d="M53 68 Q100 44 147 66"/><path d="M60 40 Q100 66 142 42"/></g> </g> </svg></div>
+<div style="width:180px;height:220px;display:flex;flex-direction:column;justify-content:end;align-items:center;background:#15100c;border-radius:90px 90px 20px 20px;overflow:hidden"><svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Хайём" style="width:170px;height:196px"> <defs> <radialGradient id="khayyam-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#d3a07a"/><stop offset="100%" stop-color="#ad7b57"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 176, 58 154, 100 154 C 142 154, 178 176, 182 230 Z" fill="#6b2737"/> <path d="M80 156 Q100 210 120 156" stroke="#b8894a" stroke-width="5" fill="none"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#ad7b57"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#ad7b57"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#ad7b57"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#khayyam-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#5d5650" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#5d5650" stroke-width="3.2" fill="none" stroke-linecap="round"/> <ellipse cx="86" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="86.5" cy="91" r="2.9" fill="#2b1a10"/> <ellipse cx="114" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="113.5" cy="91" r="2.9" fill="#2b1a10"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#ad7b57" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M66 104 Q68 132 82 145 Q100 158 118 145 Q132 132 134 104 Q130 124 118 130 Q109 127 100 129 Q91 127 82 130 Q70 124 66 104Z" fill="#8f8a86"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M83 121 Q91 113 100 117 Q109 113 117 121 Q109 122 100 119.5 Q91 122 83 121Z" fill="#8f8a86"/> <ellipse cx="100" cy="56" rx="44" ry="25" fill="#e9e2d2"/> <g stroke="#00000022" stroke-width="1.6" fill="none"><path d="M58 60 Q100 40 142 58"/><path d="M60 68 Q100 50 140 66"/><path d="M66 46 Q100 64 136 48"/></g> </g> </svg></div>
+<div style="width:180px;height:220px;display:flex;flex-direction:column;justify-content:end;align-items:center;background:#15100c;border-radius:90px 90px 20px 20px;overflow:hidden"><svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Ҷомӣ" style="width:170px;height:196px"> <defs> <radialGradient id="jami-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#d6a37c"/><stop offset="100%" stop-color="#b0805c"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 176, 58 154, 100 154 C 142 154, 178 176, 182 230 Z" fill="#3f6b4a"/> <path d="M80 156 Q100 210 120 156" stroke="#d8c07a" stroke-width="5" fill="none"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#b0805c"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#b0805c"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#b0805c"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#jami-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#e3dfd7" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#e3dfd7" stroke-width="3.2" fill="none" stroke-linecap="round"/> <ellipse cx="86" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="86.5" cy="91" r="2.9" fill="#2b1a10"/> <ellipse cx="114" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="113.5" cy="91" r="2.9" fill="#2b1a10"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#b0805c" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M63 98 Q64 140 80 165 Q100 196 120 165 Q136 140 137 98 Q133 124 119 130 Q109 126 100 128 Q91 126 81 130 Q67 124 63 98Z" fill="#f0ede6"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M83 121 Q91 113 100 117 Q109 113 117 121 Q109 122 100 119.5 Q91 122 83 121Z" fill="#f0ede6"/> <path d="M78 58 Q76 18 100 12 Q124 18 122 58Z" fill="#2f5a3b"/> <ellipse cx="100" cy="62" rx="43" ry="18" fill="#f3efe6"/> <g stroke="#00000022" stroke-width="1.5" fill="none"><path d="M59 64 Q100 50 141 64"/><path d="M62 70 Q100 56 138 70"/></g> </g> </svg></div>
+<div style="width:180px;height:220px;display:flex;flex-direction:column;justify-content:end;align-items:center;background:#15100c;border-radius:90px 90px 20px 20px;overflow:hidden"><svg width="200" height="230" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" aria-label="Турсунзода" style="width:170px;height:196px"> <defs> <radialGradient id="tursunzoda-face" cx="45%" cy="40%" r="65%"> <stop offset="0%" stop-color="#d1a07c"/><stop offset="100%" stop-color="#ab7c5a"/> </radialGradient> </defs> <g> <path d="M18 230 C 22 178, 58 158, 100 158 C 142 158, 178 178, 182 230 Z" fill="#2b2f38"/> <path d="M84 158 L100 196 L116 158Z" fill="#f2f2f2"/> <path d="M96 164 L104 164 L106 196 L100 206 L94 196Z" fill="#7a1f2b"/> <rect x="88" y="122" width="24" height="38" rx="8" fill="#ab7c5a"/> </g> <g> <ellipse cx="63" cy="98" rx="6" ry="11" fill="#ab7c5a"/> <ellipse cx="137" cy="98" rx="6" ry="11" fill="#ab7c5a"/> <ellipse cx="100" cy="94" rx="37" ry="45" fill="url(#tursunzoda-face)"/> <path d="M77 83 Q86 78 94 82" stroke="#2a2522" stroke-width="3.2" fill="none" stroke-linecap="round"/> <path d="M106 82 Q114 78 123 83" stroke="#2a2522" stroke-width="3.2" fill="none" stroke-linecap="round"/> <ellipse cx="86" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="86.5" cy="91" r="2.9" fill="#2b1a10"/> <ellipse cx="114" cy="91" rx="6.5" ry="3.8" fill="#f6efe6"/><circle cx="113.5" cy="91" r="2.9" fill="#2b1a10"/> <path d="M100 92 Q95 108 98 112 Q101 114 106 111" stroke="#ab7c5a" stroke-width="2" fill="none" stroke-linecap="round"/> <ellipse cx="100" cy="123" rx="7" ry="1.6" fill="#3a1b16"/> <path d="M63 92 Q58 48 100 44 Q142 48 137 92 Q134 66 118 60 Q100 56 82 60 Q66 66 63 92Z" fill="#2a2522"/> </g> </svg></div>
+</div>
+<aside>Ташаккур барои диққат. Акнун метавонам барномаро зинда нишон диҳам ё ба саволҳо ҷавоб диҳам.</aside>
+</section>
+
+</div>
+<div id="bar"></div>
+<div id="hint">→ / пробел — слайди навбатӣ · F — экрани пурра</div>
+<script>
+const stage = document.getElementById('stage');
+const slides = [...stage.querySelectorAll('section')];
+const bar = document.getElementById('bar');
+let cur = 0;
+
+// Mark what should animate: direct blocks of each slide, and each card inside rows/grids
+slides.forEach(s => {
+  const items = [];
+  [...s.children].forEach(el => {
+    if (el.tagName === 'ASIDE') return;
+    const kids = [...el.children].filter(k => k.tagName === 'DIV');
+    const isRow = el.tagName === 'DIV' && kids.length >= 2 && kids.length === el.children.length;
+    const isTextBlock = el.tagName === 'DIV' && kids.length === 0 && el.children.length > 1;
+    if (isRow || isTextBlock) items.push(...el.children); else items.push(el);
+  });
+  items.forEach((el, i) => {
+    el.classList.add('anim');
+    el.style.setProperty('--d', (0.15 + i * 0.14).toFixed(2) + 's');
+    const first = el.firstElementChild;
+    if (first && /^\d+$/.test(first.textContent.trim()) && parseFloat(getComputedStyle(first).fontSize) >= 150) el.classList.add('pop');
+  });
+});
+
+const fx = { cover: 'blur', idea: 'left', numbers: 'rise', poets: 'flip', chat: 'left', features: 'zoom', rules: 'flip', thanks: 'zoom' };
+slides.forEach(s => s.dataset.fx = fx[s.id] || 'rise');
+
+// Arch portraits glow; portraits on the last slide take turns to hop
+stage.querySelectorAll('div').forEach(d => {
+  if (/260px 260px|190px 190px/.test(d.getAttribute('style') || '')) d.classList.add('glow');
+});
+const lastRow = slides[slides.length - 1].querySelectorAll('div[style*="90px 90px"]');
+lastRow.forEach((d, i) => { d.classList.add('hop'); d.style.setProperty('--h', (1.5 + i * 0.35) + 's'); });
+
+// Keyboard typing: every text on a slide is typed letter by letter, in reading order.
+// Letters are pre-placed (hidden), so the layout never jumps while typing.
+const chat = slides.find(s => s.id === 'chat');
+const speech = chat && [...chat.querySelectorAll('p')].find(p => (p.getAttribute('style') || '').includes('Noto Serif'));
+const speaker = chat && chat.querySelector('svg');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function wrapChars(el) {
+  [...el.childNodes].forEach(n => {
+    if (n.nodeType === 3) {
+      // Letters of one word stay together in a no-wrap span, so words never break mid-way
+      const frag = document.createDocumentFragment();
+      let word = null;
+      for (const c of n.textContent) {
+        const sp = document.createElement('span');
+        sp.className = c === ' ' ? 'ch sp' : 'ch';
+        sp.textContent = c;
+        if (c === ' ') { word = null; frag.appendChild(sp); continue; }
+        if (!word) { word = document.createElement('span'); word.style.whiteSpace = 'nowrap'; frag.appendChild(word); }
+        word.appendChild(sp);
+      }
+      n.replaceWith(frag);
+    } else if (n.nodeType === 1) wrapChars(n);
+  });
+}
+// Big numbers count up instead of being typed
+const isCount = el => /^\d+$/.test(el.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) >= 150;
+slides.forEach(s => {
+  const all = [...s.querySelectorAll('h1, h2, h3, p')].filter(el => el.textContent.trim());
+  s._counts = all.filter(isCount);
+  s._texts = all.filter(el => !isCount(el));
+  s._texts.forEach(el => { el.classList.remove('anim'); wrapChars(el); });
+});
+
+// Every slide has its own rhythm (ms per letter for headings / body text):
+//   parallel — blocks type at the same time; stagger — delay between block starts;
+//   punct — pause on punctuation like a speaker; words — whole words appear; soft — letters float in.
+const rhythm = {
+  cover:    { big: 55, small: 11, punct: true, caret: true },                 // slower, deliberate title
+  idea:     { big: 13, small: 7, parallel: true, stagger: 250, caret: true },  // cards cascade left to right
+  numbers:  { big: 15, small: 8, parallel: true, stagger: 120, caret: false, count: true },
+  poets:    { big: 15, small: 9, parallel: true, caret: true },               // all cards together
+  chat:     { big: 18, small: 20, punct: true, caret: true },                 // speaking pace with pauses
+  features: { big: 0, small: 0, parallel: true, stagger: 100, words: 45, soft: true },
+  rules:    { big: 11, small: 5, parallel: true, stagger: 70, caret: true },   // quick wave
+  thanks:   { big: 40, small: 10, soft: true },                              // calm closing
+};
+slides.forEach(s => { if ((rhythm[s.id] || {}).soft) s.dataset.soft = ''; });
+
+let typers = [];
+function countUp(el, delay) {
+  const target = parseInt(el.dataset.n || (el.dataset.n = el.textContent.trim()), 10);
+  el.textContent = '0';
+  const t0 = Date.now() + delay, dur = 700;
+  const tick = () => {
+    const k = Math.min(1, Math.max(0, (Date.now() - t0) / dur));
+    el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) typers.push(setTimeout(tick, 40));
+  };
+  typers.push(setTimeout(tick, 0));
+}
+function typeSlide(s) {
+  typers.forEach(clearTimeout);
+  typers = [];
+  document.querySelectorAll('.caret').forEach(c => c.remove());
+  if (speaker) speaker.classList.remove('talking');
+  slides.forEach(o => o.querySelectorAll('.ch').forEach(c => c.classList.toggle('on', reduced)));
+  slides.forEach(o => o._counts.forEach(el => { if (el.dataset.n) el.textContent = el.dataset.n; }));
+  if (reduced) return;
+  const r = rhythm[s.id] || { big: 24, small: 12, parallel: true, caret: true };
+
+  // Group texts into blocks (a card, a heading group); without `parallel` the whole slide is one block
+  const groups = new Map();
+  s._texts.forEach(el => {
+    const block = r.parallel ? (el.closest('.anim') || el.parentElement) : s;
+    if (!groups.has(block)) groups.set(block, []);
+    const big = parseFloat(getComputedStyle(el).fontSize) >= 60;
+    el.querySelectorAll('.ch').forEach((c, i, all) => groups.get(block).push({ c, el, big, last: i === all.length - 1 }));
+  });
+  if (r.count) s._counts.forEach((el, i) => countUp(el, 350 + i * (r.stagger || 150)));
+
+  [...groups.values()].forEach((steps, gi) => {
+    const caret = r.caret ? Object.assign(document.createElement('span'), { className: 'caret' }) : null;
+    let i = 0;
+    const next = () => {
+      if (i >= steps.length) {
+        if (caret) caret.remove();
+        if (speaker && steps.some(st => st.el === speech)) speaker.classList.remove('talking');
+        return;
+      }
+      let st = steps[i++];
+      st.c.classList.add('on');
+      if (r.words) while (!st.last && st.c.textContent !== ' ' && i < steps.length) { st = steps[i++]; st.c.classList.add('on'); }
+      if (caret) st.c.after(caret);
+      if (speaker && st.el === speech) speaker.classList.toggle('talking', !st.last);
+      const ch = st.c.textContent;
+      let wait = r.words || (st.big ? r.big : r.small);
+      if (ch === ' ') wait *= 0.6;
+      if (r.punct && /[,.!?;:—]/.test(ch)) wait += (st.big ? r.big : r.small) * 4;
+      if (st.last) wait += 80;
+      typers.push(setTimeout(next, wait));
+    };
+    typers.push(setTimeout(next, 200 + gi * (r.stagger || 0)));
+  });
+}
+
+function fit() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `scale(${k}) translate(-50%, -50%)`;
+}
+function show(n) {
+  cur = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+  typeSlide(slides[cur]);
+  bar.style.width = ((cur + 1) / slides.length * 100) + '%';
+  history.replaceState(null, '', '#' + (cur + 1));
+}
+addEventListener('resize', fit);
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  else if (e.key === 'Home') show(0);
+  else if (e.key === 'End') show(slides.length - 1);
+  else if (e.key === 'f' || e.key === 'F' || e.key === 'а' || e.key === 'А') {
+    document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  }
+});
+addEventListener('click', e => show(e.clientX < innerWidth / 3 ? cur - 1 : cur + 1));
+setTimeout(() => document.getElementById('hint').style.opacity = 0, 5000);
+fit();
+show((parseInt(location.hash.slice(1)) || 1) - 1);
+</script>
+</body>
+</html>
