@@ -304,7 +304,7 @@ async function handleChat(req, res) {
   try {
     // The model follows the language best when reminded right after the question.
     const last = messages[messages.length - 1];
-    if (last.role === "user") last.content += `\n\n(${LANG_ORDER[body.lang] || LANG_ORDER.tg})`;
+    if (last.role === "user") last.content += `\n\n(${LANG_ORDER[body.lang] || LANG_ORDER.tg}${poet.gender === "female" ? " Speak as a woman: do not call me «дӯст», «эй дӯсти азиз», «друг» or \"friend\"; use «азизам», «ҷони ман», «душа моя», \"my dear\"." : ""})`;
     const system = systemPrompt(poet, body.lang, messages.some((m) => m.photo));
     if (PROVIDER === "deepseek") await streamDeepSeek(system, messages, send);
     else if (PROVIDER === "gemini") await streamGemini(system, messages, send);
