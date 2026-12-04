@@ -155,9 +155,17 @@ select, .icon-btn {
 
 /* Phone */
 @media (max-width: 760px) {
-  /* On phones the page scrolls, so the input box is never cut off at the bottom. */
-  html, body { height: auto; }
-  .stage { flex: none; }
+  /* The whole app fits the phone screen: the messages scroll inside the chat, the input box stays visible.
+     On a very small screen the chat keeps at least 300px and the page scrolls instead. */
+  html { height: auto; }
+  body { height: 100vh; height: 100dvh; min-height: 0; }
+  .stage { flex: 1 1 auto; min-height: 0; grid-template-rows: auto minmax(300px, 1fr); }
+  .chat { min-height: 0; }
+  .top, .poets { flex: none; } /* never squeezed by a long chat */
+  /* Suggested questions in one row that slides sideways */
+  .chips { flex-wrap: nowrap; overflow-x: auto; padding: 0 16px 10px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
   .top { padding: 12px 16px; }
   .brand h1 { font-size: 18px; }
   .sub { display: none; }
@@ -168,6 +176,6 @@ select, .icon-btn {
   .portrait { width: 96px; margin: 0; }  #poet-name { font-size: 18px; }
   .title { margin: 0; font-size: 13px; }
   .mode { justify-self: start; }
-  .log { max-height: none; min-height: 45vh; }
+  .log { max-height: none; min-height: 0; }
   .msg { max-width: 92%; }
 }
