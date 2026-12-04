@@ -340,8 +340,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && url.pathname === "/api/voice") return handleVoice(req, res);
   if (url.pathname === "/api/status") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    // Real voices are off until REAL_VOICES=1: Gemini speech still sometimes says other words in Tajik.
-    const voices = process.env.GEMINI_API_KEY && process.env.REAL_VOICES === "1" ? Object.keys(POET_VOICES) : [];
+    // Real voices are on unless REAL_VOICES=0. Tajik recordings are checked word by word before they are played.
+    const voices = process.env.GEMINI_API_KEY && process.env.REAL_VOICES !== "0" ? Object.keys(POET_VOICES) : [];
     return res.end(JSON.stringify({ provider: PROVIDER, photos: PHOTO_PROVIDERS.includes(PROVIDER), voices }));
   }
 
@@ -355,47 +355,26 @@ const server = http.createServer(async (req, res) => {
 // Poets listed here speak with a Gemini voice; the others use the browser's voice.
 // When Gemini speech is unavailable (daily limit, error), the browser falls back to its own voice.
 const POET_VOICES = {
-  // poet: Gemini voice + the manner it is read with, so poets sharing a voice still sound different
+  // Every poet here has a Gemini voice of their own: no voice is used twice, so no two poets sound alike.
+  // Gemini has 16 male voices, so 16 men + 2 women; the other poets keep the browser's voice.
   rudaki: { voice: "Charon", manner: "an old wise Tajik poet and singer, calm and warm" },
-  daqiqi: { voice: "Puck", manner: "a young, bright and eager poet" },
   ferdowsi: { voice: "Algenib", manner: "a very old epic storyteller with a deep, gravelly, heroic voice" },
-  robia: { voice: "Sulafat", manner: "a loving, wise mother, soft and warm" },
-  unsuri: { voice: "Alnilam", manner: "a proud, firm court poet laureate" },
-  abusaid: { voice: "Enceladus", manner: "an old gentle Sufi sheikh, soft and breathy" },
-  ibnsino: { voice: "Sadaltager", manner: "a learned physician and philosopher, clear and thoughtful" },
-  farrukhi: { voice: "Algieba", manner: "a smooth, musical court poet who plays the harp" },
-  asadi: { voice: "Schedar", manner: "an old scholar of words, even and measured" },
-  nosirkhusrav: { voice: "Rasalgethi", manner: "an old traveller and philosopher, serious and earnest" },
   khayyam: { voice: "Iapetus", manner: "a calm, clear-minded mathematician poet with gentle irony" },
-  bobotohir: { voice: "Umbriel", manner: "an old wandering dervish, simple and easy-going" },
-  sanoi: { voice: "Orus", manner: "a firm, wise preacher poet" },
-  nizomi: { voice: "Algieba", manner: "an old romantic storyteller, smooth and tender" },
-  attor: { voice: "Schedar", manner: "an old perfumer and mystic, slow and deep in thought" },
-  mahsati: { voice: "Gacrux", manner: "a mature, kind and witty woman poet, like a caring mother" },
-  anvari: { voice: "Sadaltager", manner: "a sharp court poet and astronomer, confident" },
   rumi: { voice: "Achird", manner: "an old mystic full of love, warm and joyful" },
-  saadi: { voice: "Iapetus", manner: "an old kind teacher full of wise stories" },
-  amirkhusrav: { voice: "Sadachbia", manner: "a lively old poet and musician" },
-  kamol: { voice: "Achird", manner: "an old gentle sheikh from Khujand, soft and friendly" },
+  saadi: { voice: "Schedar", manner: "an old kind teacher full of wise stories, even and measured" },
   hafiz: { voice: "Algieba", manner: "a mysterious, smooth and playful lyric poet" },
   jami: { voice: "Rasalgethi", manner: "a very old, dignified scholar" },
-  binoi: { voice: "Puck", manner: "a witty musician poet, upbeat" },
-  hiloli: { voice: "Zubenelgenubi", manner: "a young, dreamy lyric poet, relaxed" },
-  mushfiqi: { voice: "Fenrir", manner: "a funny, lively satirist who loves jokes" },
-  soib: { voice: "Orus", manner: "an old, firm master of subtle ghazals" },
-  saido: { voice: "Umbriel", manner: "a weaver poet, easy-going, the voice of craftsmen" },
+  ibnsino: { voice: "Sadaltager", manner: "a learned physician and philosopher, clear and thoughtful" },
+  nosirkhusrav: { voice: "Alnilam", manner: "an old traveller and philosopher, firm and serious" },
   bedil: { voice: "Enceladus", manner: "an old deep philosopher, slow and breathy" },
-  donish: { voice: "Sadaltager", manner: "an old enlightener, knowledgeable and earnest" },
-  shohin: { voice: "Fenrir", manner: "a young sharp-tongued satirist" },
-  asiri: { voice: "Achird", manner: "a friendly teacher and enlightener from Khujand" },
-  ayni: { voice: "Schedar", manner: "an old, steady and fatherly writer" },
-  lohuti: { voice: "Alnilam", manner: "a firm, passionate poet of freedom" },
-  rahimzoda: { voice: "Zubenelgenubi", manner: "an old mountain poet, warm and simple" },
-  tursunzoda: { voice: "Orus", manner: "a strong, confident people's poet" },
-  dehoti: { voice: "Sadachbia", manner: "a cheerful satirist and friend of children" },
-  mirshakar: { voice: "Algenib", manner: "an old singer of the Pamir mountains, rough and warm" },
-  yusufi: { voice: "Puck", manner: "a young, brave poet" },
-  loiq: { voice: "Iapetus", manner: "a heartfelt poet singing of mother and homeland, moving" },
+  kamol: { voice: "Umbriel", manner: "an old gentle sheikh from Khujand, easy-going and kind" },
+  ayni: { voice: "Orus", manner: "an old, firm and fatherly writer" },
+  tursunzoda: { voice: "Zubenelgenubi", manner: "a confident, warm people's poet" },
+  loiq: { voice: "Puck", manner: "a heartfelt poet singing of mother and homeland, bright and moving" },
+  mushfiqi: { voice: "Sadachbia", manner: "a lively, funny satirist who loves jokes" },
+  lohuti: { voice: "Fenrir", manner: "a passionate, excited poet of freedom" },
+  robia: { voice: "Sulafat", manner: "a loving, wise mother, soft and warm" },
+  mahsati: { voice: "Gacrux", manner: "a mature, kind and witty woman poet, like a caring mother" },
 };
 const TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"];
 const TTS_LANG = {
@@ -411,8 +390,8 @@ async function handleVoice(req, res) {
   let body;
   try { body = JSON.parse(await readBody(req)); } catch { return void res.writeHead(400).end("Bad JSON"); }
   const pv = POET_VOICES[body?.poet];
-  const text = typeof body?.text === "string" ? body.text.replace(/[*_#]/g, "").trim().slice(0, 1500) : "";
-  if (!pv || !text || !process.env.GEMINI_API_KEY || process.env.REAL_VOICES !== "1") return void res.writeHead(404).end("No voice");
+  const text = typeof body?.text === "string" ? body.text.replace(/[*_#«»"]/g, "").trim().slice(0, 1500) : "";
+  if (!pv || !text || !process.env.GEMINI_API_KEY || process.env.REAL_VOICES === "0") return void res.writeHead(404).end("No voice");
   const lang = body.lang in TTS_LANG ? body.lang : "tg";
   const key = `${body.poet}|${lang}|${text}`;
   let wav = voiceCache.get(key);
@@ -422,12 +401,24 @@ async function handleVoice(req, res) {
     const list = (voiceHits.get(ip) || []).filter((t) => now - t < 3_600_000);
     if (list.length >= 30 || now < voiceOffUntil) return void res.writeHead(429).end("Voice limit");
     voiceHits.set(ip, [...list, now]);
-    try {
-      // "Exactly as written" + a clear TEXT label: without them the model sometimes read the instruction aloud or made up words.
-      wav = await geminiSpeech(`Read the following text aloud ${TTS_LANG[lang]} exactly as written, word for word, at a natural pace, in the voice of ${pv.manner}. Do not read these instructions, and do not add, skip or change any words. TEXT: ${text}`, pv.voice, text.length / 7 + 4);
-    } catch (err) {
-      console.warn("Voice:", err.message);
-      if (err.limit) voiceOffUntil = Date.now() + 10 * 60_000;
+    // "Exactly as written" + a clear TEXT label: without them the model sometimes read the instruction aloud or made up words.
+    const prompt = `Read the following text aloud ${TTS_LANG[lang]} exactly as written, word for word, at a natural pace, in the voice of ${pv.manner}. Do not read these instructions, and do not add, skip or change any words. TEXT: ${text}`;
+    let err = null;
+    // Gemini does not officially support Tajik and sometimes says other words, so a Tajik recording is
+    // played only after a check: it is written back to text and compared with the answer. Up to 3 tries.
+    for (let attempt = 0; attempt < (lang === "tg" ? 3 : 1) && !wav; attempt++) {
+      try {
+        const take = await geminiSpeech(prompt, pv.voice, text.length / 7 + 4);
+        if (lang !== "tg" || (await saysText(take, text))) wav = take;
+        else err = new Error("words did not match");
+      } catch (e) {
+        err = e;
+        if (e.limit) break;
+      }
+    }
+    if (!wav) {
+      console.warn("Voice:", err?.message);
+      if (err?.limit) voiceOffUntil = Date.now() + 10 * 60_000;
       return void res.writeHead(503).end("Voice unavailable");
     }
     voiceCache.set(key, wav);
@@ -435,6 +426,25 @@ async function handleVoice(req, res) {
   }
   res.writeHead(200, { "Content-Type": "audio/wav", "Content-Length": wav.length, "Cache-Control": "no-store" });
   res.end(wav);
+}
+
+// True when the recording says (almost) exactly the text: at least 85% of its words heard, at most 15% other words.
+async function saysText(wav, text) {
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+    body: JSON.stringify({ contents: [{ parts: [{ inlineData: { mimeType: "audio/wav", data: wav.toString("base64") } }, { text: "The speaker talks Tajik. Transcribe word for word in Tajik Cyrillic letters only. Output only the words." }] }] }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const heard = (await r.json().catch(() => ({}))).candidates?.[0]?.content?.parts?.[0]?.text || "";
+  // Compared by the first 4 letters, with Tajik letters folded to Russian ones, so spelling differences don't count.
+  const words = (s) => s.toLowerCase().replace(/ӯ/g, "у").replace(/ӣ/g, "и").replace(/ҳ/g, "х").replace(/ҷ/g, "ч").replace(/қ/g, "к").replace(/ғ/g, "г").replace(/ъ/g, "")
+    .replace(/[^а-яё ]+/g, " ").split(/\s+/).filter((w) => w.length > 1).map((w) => w.slice(0, 4));
+  const want = words(text), got = words(heard);
+  if (!want.length || !got.length) return false;
+  const found = want.filter((w) => got.includes(w)).length / want.length;
+  const extra = got.filter((w) => !want.includes(w)).length / got.length;
+  return found >= 0.85 && extra <= 0.15;
 }
 
 async function geminiSpeech(prompt, voiceName, maxSeconds = Infinity) {
