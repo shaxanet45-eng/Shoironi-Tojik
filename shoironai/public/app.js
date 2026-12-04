@@ -91,7 +91,8 @@ function submit(text) { ask(text); }
 function applyUI() {
   const t = UI[state.lang];
   els.input.placeholder = t.placeholder;
-  els.send.textContent = t.send;
+  els.send.setAttribute("aria-label", t.send);
+  els.send.title = t.send;
   const p = PHOTO[state.lang] || PHOTO.tg;
   els.photo.title = p.button;
   els.photo.setAttribute("aria-label", p.button);

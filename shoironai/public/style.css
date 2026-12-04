@@ -127,10 +127,15 @@ select, .icon-btn {
 .photo-in:disabled { opacity: .3; cursor: default; }
 .photo-in[hidden] { display: none; }
 .composer input:focus { outline: none; border-color: var(--accent); }
+/* Send: a round gold button with a paper plane, beside the field (not inside it) */
 .send {
-  background: var(--accent); color: #1a140e; border: 0; border-radius: 12px;
-  padding: 0 18px; font: inherit; font-weight: 600; cursor: pointer;
+  flex: none; align-self: center; width: 48px; height: 48px; display: grid; place-items: center;
+  background: var(--accent); color: #1a140e; border: 0; border-radius: 50%; padding: 0;
+  cursor: pointer; transition: transform .15s, filter .15s;
 }
+.send svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; margin: 1px 2px 0 0; }
+.send:hover:not(:disabled) { filter: brightness(1.08); transform: translateX(1px) rotate(-6deg); }
+.send:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .send:disabled { opacity: .5; cursor: wait; }
 
 /* Avatar animation */
@@ -163,7 +168,4 @@ select, .icon-btn {
   .mode { justify-self: start; }
   .log { max-height: none; min-height: 45vh; }
   .msg { max-width: 92%; }
-  .composer { flex-wrap: wrap; }
-  .composer .field { flex: 1 0 100%; }
-  .send { flex: 1; min-height: 44px; padding: 0 12px; }
 }
