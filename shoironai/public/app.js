@@ -5,7 +5,7 @@ const $ = (s) => document.querySelector(s);
 const els = {
   poets: $("#poets"), portrait: $("#portrait"), name: $("#poet-name"), years: $("#poet-years"),
   title: $("#poet-title"), log: $("#log"), chips: $("#chips"),
-  form: $("#form"), input: $("#input"), send: $("#send"), lang: $("#lang"), voice: $("#voice"),
+  form: $("#form"), input: $("#input"), send: $("#send"), lang: $("#lang"), voice: $("#voice"), newChat: $("#newchat"),
   photo: $("#photo"), photoFile: $("#photo-file"), photoBar: $("#photo-bar"), photoThumb: $("#photo-thumb"), photoNote: $("#photo-note"), photoRemove: $("#photo-remove"),
 };
 
@@ -36,9 +36,9 @@ async function renderPortrait(poet) {
 }
 
 const UI = {
-  tg: { placeholder: "Саволи худро нависед…", send: "Фиристодан", error: "Хато шуд. Боз кӯшиш кунед.", tooMany: "Саволҳо зиёд шуданд. Як дақиқа сабр кунед." },
-  ru: { placeholder: "Напишите свой вопрос…", send: "Отправить", error: "Ошибка. Попробуйте ещё раз.", tooMany: "Слишком много вопросов. Подождите минуту." },
-  en: { placeholder: "Type your question…", send: "Send", error: "Something went wrong. Try again.", tooMany: "Too many questions. Please wait a minute." },
+  tg: { placeholder: "Саволи худро нависед…", send: "Фиристодан", newChat: "Сӯҳбати нав", error: "Хато шуд. Боз кӯшиш кунед.", tooMany: "Саволҳо зиёд шуданд. Як дақиқа сабр кунед." },
+  ru: { placeholder: "Напишите свой вопрос…", send: "Отправить", newChat: "Новый разговор", error: "Ошибка. Попробуйте ещё раз.", tooMany: "Слишком много вопросов. Подождите минуту." },
+  en: { placeholder: "Type your question…", send: "Send", newChat: "New chat", error: "Something went wrong. Try again.", tooMany: "Too many questions. Please wait a minute." },
 };
 // Photo messages
 const PHOTO = {
@@ -55,7 +55,7 @@ const THINKING = {
 
 const state = {
   poet: POETS[0],
-  chats: {}, // poetId -> [{role, content, photo?}]
+  chats: loadChats(), // poetId -> [{role, content, photo?}], kept in this browser
   photo: null, // JPEG (base64) waiting to be sent
   busy: false,
   voiceOn: load("voiceOn", true),
@@ -85,6 +85,14 @@ els.voice.onclick = () => {
 };
 els.voice.textContent = state.voiceOn ? "🔊" : "🔇";
 
+// Starts the conversation with the current poet again.
+els.newChat.onclick = () => {
+  if (state.busy) return;
+  delete state.chats[state.poet.id];
+  saveChats();
+  selectPoet(state.poet.id);
+};
+
 els.form.onsubmit = (e) => { e.preventDefault(); submit(els.input.value); };
 function submit(text) { ask(text); }
 
@@ -93,6 +101,8 @@ function applyUI() {
   els.input.placeholder = t.placeholder;
   els.send.setAttribute("aria-label", t.send);
   els.send.title = t.send;
+  els.newChat.title = t.newChat;
+  els.newChat.setAttribute("aria-label", t.newChat);
   const p = PHOTO[state.lang] || PHOTO.tg;
   els.photo.title = p.button;
   els.photo.setAttribute("aria-label", p.button);
@@ -221,6 +231,7 @@ async function ask(question) {
     if (!reply) throw new Error("empty answer");
     speech.flush();
     history.push({ role: "assistant", content: reply });
+    saveChats();
   } catch (err) {
     console.error(err);
     thinking.stop();
@@ -414,6 +425,19 @@ function pickVoice(lang) {
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
 
 // ---------- Small storage helpers (browser-only conveniences) ----------
+
+// Chats are saved in this browser only (nothing is stored on the server), without photos,
+// the last 40 messages per poet, so a page reload does not lose the conversation.
+function loadChats() {
+  const c = load("chats", {});
+  return c && typeof c === "object" ? c : {};
+}
+function saveChats() {
+  const out = {};
+  for (const [id, list] of Object.entries(state.chats))
+    if (list.length) out[id] = list.slice(-40).map((m) => ({ role: m.role, content: m.content }));
+  save("chats", out);
+}
 
 function load(k, fallback) {
   try { const v = localStorage.getItem("st-" + k); return v === null ? fallback : JSON.parse(v); } catch { return fallback; }

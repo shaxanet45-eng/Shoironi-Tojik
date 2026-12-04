@@ -9,6 +9,8 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { POETS, getPoet } from "./public/poets.js";
 
@@ -301,7 +303,18 @@ async function handleChat(req, res) {
   if (!messages.length) return void res.writeHead(400).end("No message");
 
   res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache", Connection: "keep-alive" });
-  const send = (t) => res.write(`data: ${JSON.stringify({ t })}\n\n`);
+  let reply = "";
+  const send = (t) => { reply += t; res.write(`data: ${JSON.stringify({ t })}\n\n`); };
+
+  // A first question without a photo (like the suggested ones) is answered from the store when it was
+  // asked before: instant, and it saves the AI's daily limit.
+  const key = messages.length === 1 && messages[0].photo == null && PROVIDER !== "demo" ? answerKey(poet.id, body.lang, messages[0].content) : null;
+  const saved = key && answers.get(key);
+  if (saved) {
+    for (let i = 0; i < saved.length; i += 60) send(saved.slice(i, i + 60));
+    res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+    return void res.end();
+  }
 
   try {
     // The model follows the language best when reminded right after the question.
@@ -313,6 +326,7 @@ async function handleChat(req, res) {
     else if (PROVIDER === "claude") await streamClaude(system, messages, send);
     else await streamDemo(poet, messages, send);
     res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+    if (key && reply.trim().length > 20) rememberAnswer(key, reply);
   } catch (err) {
     console.error(err);
     res.write(`data: ${JSON.stringify({ error: String(err.message || err) })}\n\n`);
@@ -331,13 +345,65 @@ const server = http.createServer(async (req, res) => {
   const rel = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\/+/, "");
   const file = path.join(ROOT, "public", rel);
   if (!file.startsWith(path.join(ROOT, "public"))) return void res.writeHead(403).end();
-  fs.readFile(file, (err, data) => {
-    if (err) return void res.writeHead(404).end("Not found");
-    // no-cache: the browser always checks for a newer version, so updates show up without Ctrl+F5
-    res.writeHead(200, { "Content-Type": (TYPES[path.extname(file)] || "application/octet-stream") + "; charset=utf-8", "Cache-Control": "no-cache" });
-    res.end(data);
-  });
+  serveFile(req, res, file);
 });
+
+// ---------- Static files: compressed once, kept in memory, sent again only when changed ----------
+// no-cache + ETag: the browser always asks for a newer version (updates show up without Ctrl+F5),
+// but gets a tiny "not changed" (304) answer when it already has the file.
+const fileCache = new Map(); // path -> { mtime, type, etag, raw, gz }
+const COMPRESS = new Set([".html", ".js", ".css", ".svg", ".json", ".xml", ".txt", ".md"]);
+function serveFile(req, res, file) {
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return void res.writeHead(404).end("Not found");
+    let f = fileCache.get(file);
+    if (!f || f.mtime !== st.mtimeMs) {
+      const raw = fs.readFileSync(file);
+      const ext = path.extname(file);
+      f = {
+        mtime: st.mtimeMs,
+        type: (TYPES[ext] || "application/octet-stream") + "; charset=utf-8",
+        etag: '"' + crypto.createHash("sha1").update(raw).digest("base64url").slice(0, 16) + '"',
+        raw,
+        gz: COMPRESS.has(ext) ? zlib.gzipSync(raw, { level: 9 }) : null,
+      };
+      fileCache.set(file, f);
+    }
+    const head = { "Content-Type": f.type, "Cache-Control": "no-cache", ETag: f.etag, Vary: "Accept-Encoding" };
+    if (req.headers["if-none-match"] === f.etag) return void res.writeHead(304, head).end();
+    const gzip = f.gz && /\bgzip\b/.test(req.headers["accept-encoding"] || "");
+    if (gzip) head["Content-Encoding"] = "gzip";
+    res.writeHead(200, head);
+    res.end(gzip ? f.gz : f.raw);
+  });
+}
+
+// ---------- Answer store (the project's small database) ----------
+// data/answers.json: poet + language + first question -> the poet's answer.
+// Only first questions are kept, never personal chats or photos.
+const DATA_DIR = path.join(ROOT, "data");
+const ANSWERS_FILE = path.join(DATA_DIR, "answers.json");
+const ANSWERS_MAX = 3000;
+const answers = new Map();
+try {
+  for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(ANSWERS_FILE, "utf8")))) answers.set(k, v);
+} catch { /* no store yet */ }
+function answerKey(poetId, lang, q) {
+  return [poetId, lang in LANGS ? lang : "tg", q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()].join("|");
+}
+let saveTimer = null;
+function rememberAnswer(key, text) {
+  answers.delete(key);
+  answers.set(key, text);
+  if (answers.size > ANSWERS_MAX) answers.delete(answers.keys().next().value); // the oldest goes first
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    fs.mkdir(DATA_DIR, { recursive: true }, () =>
+      fs.writeFile(ANSWERS_FILE + ".tmp", JSON.stringify(Object.fromEntries(answers)), (err) => {
+        if (!err) fs.rename(ANSWERS_FILE + ".tmp", ANSWERS_FILE, () => {});
+      }));
+  }, 2000);
+}
 
 server.listen(PORT, () => {
   console.log(`Shoironi Tojik running at http://localhost:${PORT}  (AI: ${PROVIDER})`);

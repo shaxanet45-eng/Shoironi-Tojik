@@ -2,3 +2,6 @@
 .env
 
 node_modules/
+
+# The answer store (made by the server)
+data/
