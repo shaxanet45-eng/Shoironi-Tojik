@@ -406,7 +406,7 @@ setInterval(() => mouth.tick(), 90);
 // voice, so Tajik is read with a Russian voice (same Cyrillic letters).
 
 // Poets with a real (Gemini) voice: the whole reply is sent to /api/voice when it is complete
-// and played as one recording. If that fails (daily limit, no internet), the browser voice reads it.
+// and played as one recording. If that fails (daily limit, no internet), the poet stays silent.
 let realVoices = [];
 const speech = {
   muted: false,
@@ -453,9 +453,8 @@ const speech = {
       a.onended = a.onerror = () => { URL.revokeObjectURL(url); if (this.audio === a) this.audio = null; };
       await a.play();
     } catch (err) {
-      console.warn("Real voice unavailable, using the browser voice:", err.message);
-      if (gen !== this.gen || state.poet !== poet || !state.voiceOn || !("speechSynthesis" in window)) return;
-      for (const part of text.match(/[^.!?…\n]+[.!?…\n]*/g) || [text]) this.say(part);
+      // The poet stays silent (the answer is still there as text): the browser voice reads Tajik badly.
+      console.warn("Real voice unavailable, the answer stays text only:", err.message);
     }
   },
   say(text) {
