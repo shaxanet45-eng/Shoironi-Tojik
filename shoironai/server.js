@@ -247,7 +247,7 @@ async function streamDemo(poet, messages, send) {
 
 // ---------- HTTP ----------
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml", ".webmanifest": "application/manifest+json", ".wav": "audio/wav", ".mp3": "audio/mpeg" };
 
 // Per-visitor limit so a public site can't burn through the AI key.
 // No sign-up needed: visitors are counted by IP address.
@@ -337,9 +337,12 @@ async function handleChat(req, res) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   if (req.method === "POST" && url.pathname === "/api/chat") return handleChat(req, res);
+  if (req.method === "POST" && url.pathname === "/api/voice") return handleVoice(req, res);
   if (url.pathname === "/api/status") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    return res.end(JSON.stringify({ provider: PROVIDER, photos: PHOTO_PROVIDERS.includes(PROVIDER) }));
+    // Real voices are off until REAL_VOICES=1: Gemini speech still sometimes says other words in Tajik.
+    const voices = process.env.GEMINI_API_KEY && process.env.REAL_VOICES === "1" ? Object.keys(POET_VOICES) : [];
+    return res.end(JSON.stringify({ provider: PROVIDER, photos: PHOTO_PROVIDERS.includes(PROVIDER), voices }));
   }
 
   const rel = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\/+/, "");
@@ -347,6 +350,148 @@ const server = http.createServer(async (req, res) => {
   if (!file.startsWith(path.join(ROOT, "public"))) return void res.writeHead(403).end();
   serveFile(req, res, file);
 });
+
+// ---------- Real voices (Gemini speech) ----------
+// Poets listed here speak with a Gemini voice; the others use the browser's voice.
+// When Gemini speech is unavailable (daily limit, error), the browser falls back to its own voice.
+const POET_VOICES = {
+  // poet: Gemini voice + the manner it is read with, so poets sharing a voice still sound different
+  rudaki: { voice: "Charon", manner: "an old wise Tajik poet and singer, calm and warm" },
+  daqiqi: { voice: "Puck", manner: "a young, bright and eager poet" },
+  ferdowsi: { voice: "Algenib", manner: "a very old epic storyteller with a deep, gravelly, heroic voice" },
+  robia: { voice: "Sulafat", manner: "a loving, wise mother, soft and warm" },
+  unsuri: { voice: "Alnilam", manner: "a proud, firm court poet laureate" },
+  abusaid: { voice: "Enceladus", manner: "an old gentle Sufi sheikh, soft and breathy" },
+  ibnsino: { voice: "Sadaltager", manner: "a learned physician and philosopher, clear and thoughtful" },
+  farrukhi: { voice: "Algieba", manner: "a smooth, musical court poet who plays the harp" },
+  asadi: { voice: "Schedar", manner: "an old scholar of words, even and measured" },
+  nosirkhusrav: { voice: "Rasalgethi", manner: "an old traveller and philosopher, serious and earnest" },
+  khayyam: { voice: "Iapetus", manner: "a calm, clear-minded mathematician poet with gentle irony" },
+  bobotohir: { voice: "Umbriel", manner: "an old wandering dervish, simple and easy-going" },
+  sanoi: { voice: "Orus", manner: "a firm, wise preacher poet" },
+  nizomi: { voice: "Algieba", manner: "an old romantic storyteller, smooth and tender" },
+  attor: { voice: "Schedar", manner: "an old perfumer and mystic, slow and deep in thought" },
+  mahsati: { voice: "Gacrux", manner: "a mature, kind and witty woman poet, like a caring mother" },
+  anvari: { voice: "Sadaltager", manner: "a sharp court poet and astronomer, confident" },
+  rumi: { voice: "Achird", manner: "an old mystic full of love, warm and joyful" },
+  saadi: { voice: "Iapetus", manner: "an old kind teacher full of wise stories" },
+  amirkhusrav: { voice: "Sadachbia", manner: "a lively old poet and musician" },
+  kamol: { voice: "Achird", manner: "an old gentle sheikh from Khujand, soft and friendly" },
+  hafiz: { voice: "Algieba", manner: "a mysterious, smooth and playful lyric poet" },
+  jami: { voice: "Rasalgethi", manner: "a very old, dignified scholar" },
+  binoi: { voice: "Puck", manner: "a witty musician poet, upbeat" },
+  hiloli: { voice: "Zubenelgenubi", manner: "a young, dreamy lyric poet, relaxed" },
+  mushfiqi: { voice: "Fenrir", manner: "a funny, lively satirist who loves jokes" },
+  soib: { voice: "Orus", manner: "an old, firm master of subtle ghazals" },
+  saido: { voice: "Umbriel", manner: "a weaver poet, easy-going, the voice of craftsmen" },
+  bedil: { voice: "Enceladus", manner: "an old deep philosopher, slow and breathy" },
+  donish: { voice: "Sadaltager", manner: "an old enlightener, knowledgeable and earnest" },
+  shohin: { voice: "Fenrir", manner: "a young sharp-tongued satirist" },
+  asiri: { voice: "Achird", manner: "a friendly teacher and enlightener from Khujand" },
+  ayni: { voice: "Schedar", manner: "an old, steady and fatherly writer" },
+  lohuti: { voice: "Alnilam", manner: "a firm, passionate poet of freedom" },
+  rahimzoda: { voice: "Zubenelgenubi", manner: "an old mountain poet, warm and simple" },
+  tursunzoda: { voice: "Orus", manner: "a strong, confident people's poet" },
+  dehoti: { voice: "Sadachbia", manner: "a cheerful satirist and friend of children" },
+  mirshakar: { voice: "Algenib", manner: "an old singer of the Pamir mountains, rough and warm" },
+  yusufi: { voice: "Puck", manner: "a young, brave poet" },
+  loiq: { voice: "Iapetus", manner: "a heartfelt poet singing of mother and homeland, moving" },
+};
+const TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"];
+const TTS_LANG = {
+  tg: "in the Tajik language (as spoken in Tajikistan, not Iranian Persian)",
+  ru: "in Russian",
+  en: "in English",
+};
+const voiceCache = new Map(); // text -> WAV, the latest 200
+const voiceHits = new Map(); // ip -> times, so one visitor cannot use up the whole voice limit
+let voiceOffUntil = 0; // after "limit reached" we stop asking Gemini for a while
+
+async function handleVoice(req, res) {
+  let body;
+  try { body = JSON.parse(await readBody(req)); } catch { return void res.writeHead(400).end("Bad JSON"); }
+  const pv = POET_VOICES[body?.poet];
+  const text = typeof body?.text === "string" ? body.text.replace(/[*_#]/g, "").trim().slice(0, 1500) : "";
+  if (!pv || !text || !process.env.GEMINI_API_KEY || process.env.REAL_VOICES !== "1") return void res.writeHead(404).end("No voice");
+  const lang = body.lang in TTS_LANG ? body.lang : "tg";
+  const key = `${body.poet}|${lang}|${text}`;
+  let wav = voiceCache.get(key);
+  if (!wav) {
+    const ip = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "?";
+    const now = Date.now();
+    const list = (voiceHits.get(ip) || []).filter((t) => now - t < 3_600_000);
+    if (list.length >= 30 || now < voiceOffUntil) return void res.writeHead(429).end("Voice limit");
+    voiceHits.set(ip, [...list, now]);
+    try {
+      // "Exactly as written" + a clear TEXT label: without them the model sometimes read the instruction aloud or made up words.
+      wav = await geminiSpeech(`Read the following text aloud ${TTS_LANG[lang]} exactly as written, word for word, at a natural pace, in the voice of ${pv.manner}. Do not read these instructions, and do not add, skip or change any words. TEXT: ${text}`, pv.voice, text.length / 7 + 4);
+    } catch (err) {
+      console.warn("Voice:", err.message);
+      if (err.limit) voiceOffUntil = Date.now() + 10 * 60_000;
+      return void res.writeHead(503).end("Voice unavailable");
+    }
+    voiceCache.set(key, wav);
+    if (voiceCache.size > 200) voiceCache.delete(voiceCache.keys().next().value);
+  }
+  res.writeHead(200, { "Content-Type": "audio/wav", "Content-Length": wav.length, "Cache-Control": "no-store" });
+  res.end(wav);
+}
+
+async function geminiSpeech(prompt, voiceName, maxSeconds = Infinity) {
+  let last = null;
+  for (const model of TTS_MODELS) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 40_000);
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } }),
+        signal: abort.signal,
+      });
+      const j = await r.json().catch(() => ({}));
+      const b64 = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData?.data;
+      if (b64) {
+        const pcm = trimSilence(Buffer.from(b64, "base64"));
+        // Much longer than the text needs = the model said something else; try the next model.
+        if (pcm.length / 48000 <= maxSeconds) return pcmToWav(pcm);
+        last = new Error(`${model}: too long (${(pcm.length / 48000).toFixed(0)} s)`);
+        continue;
+      }
+      last = Object.assign(new Error(`${model}: ${r.status}`), { limit: r.status === 429 });
+    } catch (err) {
+      last = err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw last || new Error("no voice");
+}
+
+// Cuts silence at the start and end, and shortens any pause longer than 0.6 s to 0.6 s.
+function trimSilence(pcm) {
+  const n = pcm.length >> 1, quiet = 500, keep = 24000 * 0.6;
+  const loud = (i) => Math.abs(pcm.readInt16LE(i * 2)) > quiet;
+  let start = 0, end = n;
+  while (start < n && !loud(start)) start++;
+  while (end > start && !loud(end - 1)) end--;
+  start = Math.max(0, start - 2400); end = Math.min(n, end + 4800); // a little air around the voice
+  const out = Buffer.alloc((end - start) * 2);
+  let len = 0, run = 0;
+  for (let i = start; i < end; i++) {
+    run = loud(i) ? 0 : run + 1;
+    if (run <= keep) { out.writeInt16LE(pcm.readInt16LE(i * 2), len); len += 2; }
+  }
+  return out.subarray(0, len);
+}
+
+// Gemini returns raw 24 kHz 16-bit mono sound; a WAV header makes it playable.
+function pcmToWav(pcm) {
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0); h.writeUInt32LE(36 + pcm.length, 4); h.write("WAVEfmt ", 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(24000, 24); h.writeUInt32LE(48000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}
 
 // ---------- Static files: compressed once, kept in memory, sent again only when changed ----------
 // no-cache + ETag: the browser always asks for a newer version (updates show up without Ctrl+F5),
@@ -371,6 +516,17 @@ function serveFile(req, res, file) {
     }
     const head = { "Content-Type": f.type, "Cache-Control": "no-cache", ETag: f.etag, Vary: "Accept-Encoding" };
     if (req.headers["if-none-match"] === f.etag) return void res.writeHead(304, head).end();
+    // Byte ranges: iPhones (Safari) play audio only when the server can send parts of the file.
+    const range = !f.gz && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
+    if (range) {
+      const size = f.raw.length;
+      const a = range[1] === "" ? size - Number(range[2]) : Number(range[1]);
+      const b = range[1] === "" || range[2] === "" ? size - 1 : Math.min(Number(range[2]), size - 1);
+      if (!(a >= 0 && a <= b)) return void res.writeHead(416, { "Content-Range": `bytes */${size}` }).end();
+      res.writeHead(206, { ...head, "Accept-Ranges": "bytes", "Content-Range": `bytes ${a}-${b}/${size}`, "Content-Length": b - a + 1 });
+      return void res.end(f.raw.subarray(a, b + 1));
+    }
+    if (!f.gz) head["Accept-Ranges"] = "bytes";
     const gzip = f.gz && /\bgzip\b/.test(req.headers["accept-encoding"] || "");
     if (gzip) head["Content-Encoding"] = "gzip";
     res.writeHead(200, head);

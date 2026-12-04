@@ -53,6 +53,18 @@ const THINKING = {
   en: ["Let me think…", "One moment, let me remember…", "I am thinking now…", "A good question, I am pondering…", "Turning the pages of my memory…", "Let me recall…"],
 };
 
+// Recorded voices (Tajik only), each checked word by word against its text.
+// A suggested question with a recorded answer is answered from here, instantly, without the AI.
+const RECORDED = {
+  rudaki: {
+    greeting: "voices/rudaki-greeting.wav",
+    answers: {
+      "Шумо дар куҷо таваллуд шудаед?": { text: "Ман дар деҳаи Панҷрӯд, дар наздикии Панҷакент, таваллуд шудаам. Он ҷо кӯҳҳои баланд, ҷӯйҳои соф ва боғҳои сабз дорад. Аз кӯдакӣ шеър мегуфтам ва чанг менавохтам, баъд ба дарбори Сомониён дар Бухоро омадам.", audio: "voices/rudaki-1.wav" },
+      "Дар бораи «Бӯи ҷӯи Мӯлиён» нақл кунед": { text: "Як сол амир Наср дар Ҳирот монд ва ба Бухоро баргаштан намехост. Аҳли дарбор аз ман хоҳиш карданд, ки ӯро ба ватан баргардонам. Ман чанг гирифтам ва хондам: Бӯи ҷӯи Мӯлиён ояд ҳаме, ёди ёри меҳрубон ояд ҳаме. Амир чунон мутаассир шуд, ки бе мӯза ба асп нишаст ва рӯ ба Бухоро овард.", audio: "voices/rudaki-2.wav" },
+    },
+  },
+};
+
 const state = {
   poet: POETS[0],
   chats: loadChats(), // poetId -> [{role, content, photo?}], kept in this browser
@@ -69,7 +81,7 @@ for (const p of POETS) {
   b.className = "poet-btn";
   b.dataset.id = p.id;
   b.innerHTML = `<span class="mini">${avatarSVG(p, "mini-" + p.id)}</span><span><b>${p.short}</b><small>${p.years}</small></span>`;
-  b.onclick = () => selectPoet(p.id);
+  b.onclick = () => selectPoet(p.id, true);
   els.poets.append(b);
 }
 
@@ -111,10 +123,12 @@ function applyUI() {
   els.photoNote.textContent = p.note;
 }
 
-function selectPoet(id) {
+function selectPoet(id, byClick = false) {
   const poet = getPoet(id) || POETS[0];
   if (state.busy) return;
   speech.stop();
+  // The greeting is heard only after a click (browsers block sound before the visitor touches the page).
+  if (byClick && state.voiceOn && state.lang === "tg" && RECORDED[poet.id]?.greeting) speech.playFile(RECORDED[poet.id].greeting);
   setPhoto(null);
   state.poet = poet;
   save("poet", poet.id);
@@ -191,6 +205,24 @@ async function ask(question) {
 
   const body = addMsg("poet", "");
   body.classList.add("typing");
+  const recorded = !photo && state.lang === "tg" && RECORDED[poet.id]?.answers[question];
+  if (recorded) {
+    // Shown word by word while the recording plays; no AI call.
+    if (state.voiceOn) speech.playFile(recorded.audio);
+    mouth.talking = true;
+    const words = recorded.text.split(" ");
+    for (let i = 1; i <= words.length; i++) {
+      body.textContent = words.slice(0, i).join(" ");
+      els.log.scrollTop = els.log.scrollHeight;
+      await new Promise((r) => setTimeout(r, 70));
+    }
+    history.push({ role: "assistant", content: recorded.text });
+    saveChats();
+    body.classList.remove("typing");
+    mouth.talking = false;
+    setBusy(false);
+    return result;
+  }
   const thinking = startThinking(body);
   let reply = "";
 
@@ -346,7 +378,7 @@ addEventListener("paste", (e) => {
   takePhoto(item.getAsFile());
 });
 // Hide the button when the connected AI cannot read photos
-fetch("/api/status").then((r) => r.json()).then((s) => { els.photo.hidden = !s.photos; }).catch(() => {});
+fetch("/api/status").then((r) => r.json()).then((s) => { els.photo.hidden = !s.photos; realVoices = s.voices || []; }).catch(() => {});
 
 // ---------- Mouth animation ----------
 // The mouth moves while text streams in or the voice is speaking.
@@ -373,14 +405,23 @@ setInterval(() => mouth.tick(), 90);
 // Text is read sentence by sentence as it arrives. Browsers have no Tajik
 // voice, so Tajik is read with a Russian voice (same Cyrillic letters).
 
+// Poets with a real (Gemini) voice: the whole reply is sent to /api/voice when it is complete
+// and played as one recording. If that fails (daily limit, no internet), the browser voice reads it.
+let realVoices = [];
 const speech = {
   muted: false,
   lastText: 0,
   buf: "",
+  full: "",
   queue: 0,
-  get speaking() { return this.queue > 0; },
+  gen: 0, // grows on stop(), so a late recording of an old reply is never played
+  audio: null,
+  get speaking() { return this.queue > 0 || (this.audio && !this.audio.paused); },
+  get real() { return realVoices.includes(state.poet.id); },
   feed(t) {
-    if (this.muted || !state.voiceOn || !("speechSynthesis" in window)) return;
+    if (this.muted || !state.voiceOn) return;
+    if (this.real) { this.full += t; return; }
+    if (!("speechSynthesis" in window)) return;
     this.lastText = Date.now();
     this.buf += t;
     let m;
@@ -390,8 +431,32 @@ const speech = {
     }
   },
   flush() {
+    if (this.real) { const text = this.full; this.full = ""; if (text.trim()) this.playReal(text); return; }
     if (this.buf.trim()) this.say(this.buf);
     this.buf = "";
+  },
+  playFile(url) {
+    this.stop();
+    const a = (this.audio = new Audio(url));
+    a.onended = a.onerror = () => { if (this.audio === a) this.audio = null; };
+    a.play().catch(() => { if (this.audio === a) this.audio = null; });
+  },
+  async playReal(text) {
+    const gen = this.gen;
+    const poet = state.poet;
+    try {
+      const res = await fetch("/api/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ poet: poet.id, lang: state.lang, text }) });
+      if (!res.ok) throw new Error("voice " + res.status);
+      const url = URL.createObjectURL(await res.blob());
+      if (gen !== this.gen || state.poet !== poet || !state.voiceOn) return URL.revokeObjectURL(url);
+      const a = (this.audio = new Audio(url));
+      a.onended = a.onerror = () => { URL.revokeObjectURL(url); if (this.audio === a) this.audio = null; };
+      await a.play();
+    } catch (err) {
+      console.warn("Real voice unavailable, using the browser voice:", err.message);
+      if (gen !== this.gen || state.poet !== poet || !state.voiceOn || !("speechSynthesis" in window)) return;
+      for (const part of text.match(/[^.!?…\n]+[.!?…\n]*/g) || [text]) this.say(part);
+    }
   },
   say(text) {
     text = text.replace(/[*_#()«»"]/g, "").trim();
@@ -407,6 +472,9 @@ const speech = {
   },
   stop() {
     this.buf = "";
+    this.full = "";
+    this.gen++;
+    if (this.audio) { this.audio.pause(); this.audio = null; }
     this.queue = 0;
     if ("speechSynthesis" in window) speechSynthesis.cancel();
   },
