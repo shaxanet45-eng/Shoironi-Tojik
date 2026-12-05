@@ -55,7 +55,9 @@ const THINKING = {
 
 // Recorded voices (Tajik only), each checked word by word against its text.
 // A suggested question with a recorded answer is answered from here, instantly, without the AI.
-const RECORDED = {
+// Switched off for now: the Tajik recordings wait until a paid voice plan. Put RECORDED_ON = true to use them again.
+const RECORDED_ON = false;
+const RECORDED = !RECORDED_ON ? {} : {
   rudaki: {
     greeting: "voices/rudaki-greeting.wav",
     answers: {
@@ -419,7 +421,8 @@ const speech = {
   get speaking() { return this.queue > 0 || (this.audio && !this.audio.paused); },
   get real() { return realVoices.includes(state.poet.id); },
   feed(t) {
-    if (this.muted || !state.voiceOn) return;
+    // No voice for Tajik for now: browser voices read it badly. Russian and English are read by the browser.
+    if (this.muted || !state.voiceOn || state.lang === "tg") return;
     if (this.real) { this.full += t; return; }
     if (!("speechSynthesis" in window)) return;
     this.lastText = Date.now();

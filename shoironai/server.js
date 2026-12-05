@@ -340,8 +340,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && url.pathname === "/api/voice") return handleVoice(req, res);
   if (url.pathname === "/api/status") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    // Real voices are on unless REAL_VOICES=0. Tajik recordings are checked word by word before they are played.
-    const voices = process.env.GEMINI_API_KEY && process.env.REAL_VOICES !== "0" ? Object.keys(POET_VOICES) : [];
+    // Gemini voices are off for now (until a paid plan): switch on with REAL_VOICES=1.
+    const voices = process.env.GEMINI_API_KEY && process.env.REAL_VOICES === "1" ? Object.keys(POET_VOICES) : [];
     return res.end(JSON.stringify({ provider: PROVIDER, photos: PHOTO_PROVIDERS.includes(PROVIDER), voices }));
   }
 
@@ -391,7 +391,7 @@ async function handleVoice(req, res) {
   try { body = JSON.parse(await readBody(req)); } catch { return void res.writeHead(400).end("Bad JSON"); }
   const pv = POET_VOICES[body?.poet];
   const text = typeof body?.text === "string" ? body.text.replace(/[*_#«»"]/g, "").trim().slice(0, 1500) : "";
-  if (!pv || !text || !process.env.GEMINI_API_KEY || process.env.REAL_VOICES === "0") return void res.writeHead(404).end("No voice");
+  if (!pv || !text || !process.env.GEMINI_API_KEY || process.env.REAL_VOICES !== "1") return void res.writeHead(404).end("No voice");
   const lang = body.lang in TTS_LANG ? body.lang : "tg";
   const key = `${body.poet}|${lang}|${text}`;
   let wav = voiceCache.get(key);
